@@ -101,7 +101,21 @@ function show(r){
   if(r.project?.pushed)item(evidence,'Last push',date(r.project.pushed),'https://github.com/'+r.repo,r.project.via);
   if(r.forks.length){
     const forks=section('Fork candidates');
-    r.forks.forEach(f=>item(forks,'Pushed '+date(f.date),f.name,f.url));
+    el('p',forks,'Ahead and behind count commits relative to the original default branch. File flags use filenames and need review.');
+    for(const f of r.forks){
+      const cell=item(forks,'Pushed '+date(f.date),f.name,f.url);
+      const c=f.comparison;
+      if(!c){el('small',cell,'Branch comparison unresolved');continue}
+      el('small',cell,r.repo+' @ '+f.base+' → '+f.name+' @ '+f.head+' · '+c.via);
+      link(el('div',cell),c.ahead+' ahead · '+c.behind+' behind',c.link);
+      if(!c.files){el('small',cell,'Changed files unresolved');continue}
+      if(!c.files.length){el('small',cell,'No changed files returned');continue}
+      const details=el('details',cell,null,'changes');
+      const flags=c.files.filter(file=>file.review).length;
+      el('summary',details,c.files.length+' files returned · '+flags+' flagged for review');
+      if(c.files.length>=300)el('small',details,'The file list may be incomplete.');
+      for(const file of c.files)el('div',details,(file.review?'Review · ':'')+file.path+' · '+file.status);
+    }
   }
   const papers=el('div',root,null,r.idea?'papers':'');
   const works=(title,list,desc,reason)=>{

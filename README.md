@@ -74,3 +74,7 @@ Use the activity log to inspect individual requests, source labels and failures.
 ### README evidence
 
 The server checks complete text READMEs for a DOI, an arXiv ID derived from an arXiv DOI, or the resolved title on a single line. Matching ignores case and repeated spaces. A match includes its line number and text (only the matched fragment on long lines). Mentions can be citations to other projects. Author endorsement remains unverified. Missing or incomplete content leaves the association unverified.
+
+### Branch comparisons
+
+For archived or disabled repositories, the three most recently pushed eligible forks in the returned sample are candidates. GitHub compares the upstream and fork default branches. Commit distances describe divergence. The file list describes changes on the fork side from the merge base and may stop at 300 files. Evaluation and data path matches are review hints. A missing comparison stays unresolved. The existing 12-attempt, 40-request and 100-second limits still apply, so some comparisons may be skipped when fallback consumes the budget.

@@ -1,3 +1,4 @@
+import {compareForks} from './forks.mts';
 import {readmeMention} from './readme.mts';
 import {createRouter,type Row} from './router.mts';
 export function parseInput(raw:Row){
@@ -67,11 +68,10 @@ export async function investigate(input:ReturnType<typeof parseInput>,router:Ret
     check('Stable release',tag?.tag_name,tag?.html_url??url+'/releases',rel?.via);
     check('README',doc?.data?.name,doc?.data?.html_url??url+'#readme',doc?.via);
     if(branch){
-      report.forks=(forks?.data??[]).filter((f:Row)=>f.archived===false && !f.disabled && f.pushed_at && f.full_name)
-        .sort((a:Row,b:Row)=>b.pushed_at.localeCompare(a.pushed_at)).slice(0,3).map((f:Row)=>({name:f.full_name,date:f.pushed_at,url:f.html_url}));
+      report.forks=await compareForks(repo,r.default_branch,forks?.data??[],read);
       const fork=report.forks[0];
       check('Forks sampled',forks?forks.data.length+' returned · '+report.forks.length+' shortlisted':'',url+'/forks',forks?.via);
-      report.task=fork?{title:'Compare '+fork.name+' with the original',detail:'This unarchived fork has the latest push in the inspected sample. Check the evaluation script and dataset split before treating it as a replacement. Recent activity alone cannot establish fidelity.',link:fork.url}
+      report.task=fork?{title:'Compare '+fork.name+' with the original',detail:fork.comparison?'Review the default branches and inspect any evaluation or data changes. This is a review priority, not a recommendation to switch.':'Branch comparison unresolved. Compare the evaluation script and data split manually before switching.',link:fork.comparison?.link??fork.url}
         :{title:'Trace the original evaluation instructions',detail:'The original project is archived or disabled. No suitable fork was confirmed. Document the historical setup and search for an author-endorsed successor.',link:url+'/forks'};
     }else{
       const issuesOnly=issues?.data?.filter((i:Row)=>!i.pull_request && i.state==='open');

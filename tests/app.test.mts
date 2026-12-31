@@ -161,3 +161,39 @@ test('link arXiv and normalized titles, reject identifiers with extra digits',()
   assert.equal(readmeMention({...readme(input.doi),size:999},input.doi),null);
   assert.equal(readmeMention(undefined,input.doi),null);
 });
+import {compareForks} from '../lib/forks.mts';
+test('limit fork comparisons and prioritize review of evaluation changes',async()=>{
+  const rows=['a','b','c','d'].map((owner,i)=>({full_name:owner+'/test',archived:false,pushed_at:'2026-01-0'+(4-i),default_branch:'main'}));
+  const calls:string[]=[];
+  const forks=await compareForks('org/test','main',rows,async(op,id)=>{
+    calls.push(id);
+    if(id.includes('...b:'))return null;
+    return {via:'fixture',data:{ahead_by:2,behind_by:1,files:[{filename:id.includes('...c:')?'src/evaluate.py':'README.md',status:'modified'}]}};
+  });
+  assert.equal(calls.length,3);
+  assert.equal(calls[0],'org/test/org:main...a:main');
+  assert.equal(forks[0].name,'c/test');
+  assert.equal(forks[0].comparison.files[0].review,true);
+  assert.equal(forks[0].comparison.behind,1);
+  assert.equal(forks[2].comparison,null);
+});
+test('reject comparison records for the wrong fork and negative distances',()=>{
+  const id='org/test/org:main...user:main';
+  const data={html_url:'https://github.com/org/test/compare/org:main...user:main',ahead_by:0,behind_by:0,files:[]};
+  assert.equal(unwrap(data,'compare',id),data);
+  assert.equal(unwrap({...data,ahead_by:-1},'compare',id),undefined);
+  assert.equal(unwrap(data,'compare',id+'2'),undefined);
+});
+test('a denied comparison route is tried only once per investigation',async t=>{
+  const route={routeId:'c',path:'/repos/{owner}/{repo}/compare/{basehead}',method:'GET',providerId:'github'};
+  let attempts=0;
+  t.mock.method(globalThis,'fetch',async(url:string)=>{
+    if(url.endsWith('/search'))return Response.json({candidates:[route]});
+    if(url.endsWith('/call')){attempts++;return Response.json({}, {status:401})}
+    if(url.startsWith('https://api.github.com/'))return Response.json({html_url:url.replace('api.github.com/repos/','github.com/'),ahead_by:1,behind_by:0,files:[]});
+    return Response.json({...route,schema:{parameters:['owner','repo','basehead'].map(name=>({name,in:'path'}))}});
+  });
+  const router=createRouter('fixture',true,()=>{},new AbortController().signal);
+  for(const name of ['a','b','c'])assert.equal((await router.read('compare','org/test/org:main...'+name+':main'))?.via,'Direct · GitHub');
+  assert.equal(attempts,1);assert.equal(router.count(),4);
+});

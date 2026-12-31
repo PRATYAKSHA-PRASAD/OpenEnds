@@ -5,6 +5,7 @@ const operations={
   paper:['openalex','getWork','/works/{id}'],
   repo:['github','repos/get','/repos/{owner}/{repo}'],
   releases:['github','repos/list-releases','/repos/{owner}/{repo}/releases'],
+  compare:['github','repos/compare-commits','/repos/{owner}/{repo}/compare/{basehead}'],
   forks:['github','repos/list-forks','/repos/{owner}/{repo}/forks'],
   issues:['github','issues/list-for-repo','/repos/{owner}/{repo}/issues'],
   timeline:['github','issues/list-events-for-timeline','/repos/{owner}/{repo}/issues/{issue_number}/timeline'],
@@ -35,6 +36,14 @@ export function unwrap(value:any,op:Operation,identity:string,depth=0):any {
     }
     for(const v of value){const found=unwrap(v,op,identity,depth+1);if(found)return found}
     return;
+  }
+  if(op==='compare' && [value.ahead_by,value.behind_by].every(n=>Number.isSafeInteger(n)&&n>=0)){
+    const repo=identity.split('/').slice(0,2).join('/');
+    const link='https://github.com/'+repo+'/compare/'+identity.slice(repo.length+1);
+    if(typeof value.html_url!=='string')return;
+    try{if(decodeURIComponent(value.html_url).toLowerCase()!==link.toLowerCase())return}catch{return}
+    if(value.files!=null && (!Array.isArray(value.files)||!value.files.every((f:Row)=>typeof f?.filename==='string')))return;
+    return value;
   }
   if(op==='paper' && typeof value.doi==='string' && value.doi.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'')===identity.toLowerCase() && (value.title||value.display_name))return value;
   if(op==='repo' && value.private===false && value.full_name?.toLowerCase()===identity.toLowerCase())return value;
@@ -139,25 +148,29 @@ export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, s
       if(Number(status)>=400)throw new Problem('Upstream HTTP '+Number(status));
       return result;
   }
+  const denied=new Set<Operation>();
   async function read(op:Operation,identity:string){
     const [provider,,path]=operations[op];
     const [owner,repo,number]=identity.split('/');
     if(op==='timeline'&&!/^[1-9][0-9]{0,9}$/.test(number??''))return null;
     const search=op==='citing'||op==='related';
     const queryParams:Row=op==='citing'?{filter:'cites:'+identity.split('/').pop()}:op==='related'?{search:identity}:['pulls','timeline','issues','forks'].includes(op)?{per_page:100}:{};
-    const params=op==='timeline'?{owner,repo,issue_number:Number(number)}:search?{}:op==='paper'?{id:'doi:'+identity}:{owner,repo};
-    if(key){
+    const ref=identity.slice(owner.length+(repo?.length??0)+2);
+    const params=op==='compare'?{owner,repo,basehead:ref}:op==='timeline'?{owner,repo,issue_number:Number(number)}:search?{}:op==='paper'?{id:'doi:'+identity}:{owner,repo};
+    if(key && !denied.has(op)){
       try{
         const data=unwrap(await routed(op,params,queryParams),op,identity);
         if(data===undefined)throw new Problem('Unrecognized or unmatched record');
         note(op,'Validated via Produck');return {via:'Produck · '+provider,data};
       }catch(e){
+        if(op==='compare' && e instanceof Problem && e.message.startsWith('HTTP 401'))denied.add(op);
         note('Produck · '+op,e instanceof Problem?e.message:'Unresolved');
         if(e instanceof Problem && e.message.startsWith('HTTP 401') && provider==='github')
           note('GitHub · '+op,fallback?'Access denied · trying public GitHub':'Access denied · check Produck access or opt into direct GitHub');
       }
     }
-    if(!fallback || signal.aborted || calls>=12)return null;
+    if(!fallback || signal.aborted)return null;
+    if(calls>=12){note(op,'Provider attempt limit reached');return null}
     try{
       spend();
       if(search){
@@ -175,7 +188,7 @@ export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, s
         if(m?.DOI?.toLowerCase()!==identity.toLowerCase() || !m.title?.[0])throw new Problem('DOI mismatch');
         return {via:'Direct · Crossref',data:{title:m.title[0],doi:m.DOI,publication_year:m.published?.['date-parts']?.[0]?.[0],authors:m.author?.slice(0,6).map((a:Row)=>[a.given,a.family].filter(Boolean).join(' '))}};
       }
-      const url='https://api.github.com'+path.replace('{owner}',owner).replace('{repo}',repo).replace('{issue_number}',number)+(['pulls','timeline','issues','forks'].includes(op)?'?per_page=100':'');
+      const url='https://api.github.com'+path.replace('{owner}',owner).replace('{repo}',repo).replace('{issue_number}',number).replace('{basehead}',encodeURIComponent(ref))+(['pulls','timeline','issues','forks'].includes(op)?'?per_page=100':'');
       const data=unwrap(await request(url,'Direct GitHub · '+op),op,identity);
       if(data===undefined)throw new Problem('Unmatched response');
       return {via:'Direct · GitHub',data};
