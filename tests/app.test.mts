@@ -31,7 +31,7 @@ test('archive changes route and preserves original without endorsing fork',async
   const {router,calls}=fixture({repo:{archived:true,full_name:input.repo},forks:[{archived:false,pushed_at:'2026-01-01',full_name:'new/test'}]});
   const r=await investigate(input,router);
   assert.ok(calls.includes('forks')&&!calls.includes('issues')&&!calls.includes('citing'));
-  assert.equal(r.repo,input.repo);assert.match(r.task.title,/Compare new/);
+  assert.equal(r.repo,input.repo);assert.match(r.task.title,/incomplete/);
   assert.equal(r.paper,null);assert.equal(r.plan.reduce((n:number,m:Row)=>n+m.minutes,0),360);
 });
 test('missing PR evidence blocks issue selection and dated works are deduplicated',async()=>{
@@ -196,4 +196,61 @@ test('a denied comparison route is tried only once per investigation',async t=>{
   const router=createRouter('fixture',true,()=>{},new AbortController().signal);
   for(const name of ['a','b','c'])assert.equal((await router.read('compare','org/test/org:main...'+name+':main'))?.via,'Direct · GitHub');
   assert.equal(attempts,1);assert.equal(router.count(),4);
+});
+
+const original='https://github.com/'+input.repo;
+const noChanges='No code changes found in the shortlisted forks; start from the original';
+function diff(...paths:string[]){
+  return {ahead_by:1,behind_by:0,files:paths.map(filename=>({filename,status:'modified'}))};
+}
+async function archive(...diffs:(Row|null)[]){
+  const forks=diffs.map((_,i)=>({full_name:'fork'+i+'/test',html_url:'https://github.com/fork'+i+'/test',archived:false,default_branch:'main',pushed_at:'2026-01-0'+(9-i)}));
+  const {router}=fixture({repo:{archived:true,default_branch:'main'},forks});
+  const r=await investigate(input,{...router,read:async(op,id)=>{
+    if(op!=='compare')return router.read(op);
+    const index=Number(id.match(/fork(\d+)/)?.[1]);
+    return diffs[index]?{data:diffs[index],via:'fixture'}:null;
+  }});
+  const step=r.plan.at(-1);
+  assert.equal(step.title,r.task.title);
+  assert.equal(step.link,r.task.link);
+  assert.ok(step.done.startsWith(r.task.done));
+  return r.task;
+}
+for(const path of ['src/model.py','config/params.yaml','datasets/train.csv']){
+  test('recommend a fork with a verified change to '+path,async()=>{
+    const task=await archive(diff('readme.md'),diff(path),diff('llms.txt'));
+    assert.match(task.title,/fork1\/test/);
+    assert.match(task.link,/compare\/.*fork1/);
+    assert.ok(task.done.includes(path));
+  });
+}
+test('documentation and agent instructions only point to the original',async()=>{
+  const task=await archive(diff('README.md','src/AGENTS.MD'),diff('sub/LLMS.txt','docs/example.py'),diff('.github/instructions/test.yml','guide.rst'));
+  assert.equal(task.title,noChanges);assert.equal(task.link,original);
+  assert.match(task.done,/original revision/);
+});
+test('successful identical forks point to the original',async()=>{
+  const task=await archive({...diff(),ahead_by:0});
+  assert.equal(task.title,noChanges);assert.equal(task.link,original);
+});
+for(const [name,bad] of Object.entries({
+  failed:null,missingFiles:{ahead_by:1,behind_by:0},
+  capped:diff(...Array.from({length:300},(_,i)=>i+'.py')),
+  flagged:{...diff('test.py'),truncated:true},partial:{...diff('README.md'),total_files:2}
+})){
+  test(name+' comparison prevents a recommendation even with another code change',async()=>{
+    const task=await archive(diff('model.py'),bad);
+    assert.match(task.title,/incomplete/i);assert.equal(task.link,original);
+    assert.match(task.done,/Retry/);
+  });
+}
+test('an empty shortlist is distinct from completed comparisons',async()=>{
+  const task=await archive();
+  assert.match(task.title,/No eligible/);assert.equal(task.link,original);
+});
+test('failed fork listing is incomplete',async()=>{
+  const r=await investigate(input,fixture({repo:{archived:true}}).router);
+  assert.match(r.task.title,/incomplete/i);
+  assert.equal(r.plan.at(-1).title,r.task.title);
 });

@@ -1,0 +1,1130 @@
+[
+  {
+    "date": "2026-12-31T21:09:25.904Z",
+    "repo": "google-research/bert",
+    "doi": "10.18653/v1/N19-1423",
+    "calls": 12,
+    "requests": 26,
+    "checks": [
+      {
+        "label": "Paper identity",
+        "value": "DOI matched",
+        "link": "https://doi.org/10.18653/v1/N19-1423",
+        "source": "Produck · openalex"
+      },
+      {
+        "label": "Public repository",
+        "value": "google-research/bert",
+        "link": "https://github.com/google-research/bert",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Paper and code link",
+        "value": "README mentions this paper",
+        "link": "https://github.com/google-research/bert/blob/master/README.md#L1098",
+        "source": "Produck · github",
+        "kind": "exact title",
+        "line": 1098,
+        "excerpt": "title={BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding},"
+      },
+      {
+        "label": "Repository status",
+        "value": "Archived",
+        "link": "https://github.com/google-research/bert",
+        "source": "Produck · github"
+      },
+      {
+        "label": "License",
+        "value": "Apache-2.0",
+        "link": "https://github.com/google-research/bert",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Stable release",
+        "value": "Unresolved",
+        "link": "https://github.com/google-research/bert/releases",
+        "source": "Direct · GitHub"
+      },
+      {
+        "label": "README",
+        "value": "README.md",
+        "link": "https://github.com/google-research/bert/blob/master/README.md",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Forks sampled",
+        "value": "100 returned · 3 shortlisted",
+        "link": "https://github.com/google-research/bert/forks",
+        "source": "Direct · GitHub"
+      }
+    ],
+    "forks": [
+      {
+        "name": "Tuo-xie/bert",
+        "url": "https://github.com/Tuo-xie/bert",
+        "date": "2026-12-27T22:41:17Z",
+        "base": "master",
+        "head": "master",
+        "comparison": {
+          "link": "https://github.com/google-research/bert/compare/google-research%3Amaster...Tuo-xie%3Amaster",
+          "via": "Direct · GitHub",
+          "ahead": 0,
+          "behind": 0,
+          "files": [],
+          "incomplete": false,
+          "baseSha": "eedf5716ce1268e56f0a50264a88cafad334ac61",
+          "mergeBase": "eedf5716ce1268e56f0a50264a88cafad334ac61"
+        }
+      },
+      {
+        "name": "tanbopiao/bert",
+        "url": "https://github.com/tanbopiao/bert",
+        "date": "2026-12-12T14:01:25Z",
+        "base": "master",
+        "head": "master",
+        "comparison": {
+          "link": "https://github.com/google-research/bert/compare/google-research%3Amaster...tanbopiao%3Amaster",
+          "via": "Direct · GitHub",
+          "ahead": 5,
+          "behind": 0,
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "status": "added",
+              "kind": null,
+              "review": false
+            },
+            {
+              "path": "README.md",
+              "status": "modified",
+              "kind": null,
+              "review": false
+            },
+            {
+              "path": "llms.txt",
+              "status": "added",
+              "kind": null,
+              "review": false
+            }
+          ],
+          "incomplete": false,
+          "baseSha": "eedf5716ce1268e56f0a50264a88cafad334ac61",
+          "mergeBase": "eedf5716ce1268e56f0a50264a88cafad334ac61"
+        }
+      },
+      {
+        "name": "blackboxprogramming/bert",
+        "url": "https://github.com/blackboxprogramming/bert",
+        "date": "2026-12-05T07:27:05Z",
+        "base": "master",
+        "head": "master",
+        "comparison": {
+          "link": "https://github.com/google-research/bert/compare/google-research%3Amaster...blackboxprogramming%3Amaster",
+          "via": "Direct · GitHub",
+          "ahead": 2,
+          "behind": 0,
+          "files": [
+            {
+              "path": "AHMUNDSUN.md",
+              "status": "added",
+              "kind": null,
+              "review": false
+            }
+          ],
+          "incomplete": false,
+          "baseSha": "eedf5716ce1268e56f0a50264a88cafad334ac61",
+          "mergeBase": "eedf5716ce1268e56f0a50264a88cafad334ac61"
+        }
+      }
+    ],
+    "task": {
+      "title": "No code changes found in the shortlisted forks; start from the original",
+      "link": "https://github.com/google-research/bert",
+      "detail": "No recognized code, configuration or data changes appeared in the compared files. Documentation and agent instructions are excluded.",
+      "done": "Pin the original revision and document the original setup."
+    },
+    "plan": [
+      {
+        "minutes": 60,
+        "title": "Locate the reported result",
+        "done": "Record the table, dataset split and metric."
+      },
+      {
+        "minutes": 60,
+        "title": "Trace the code version",
+        "done": "Save the author link and revision, or document why they remain unknown."
+      },
+      {
+        "minutes": 120,
+        "title": "No code changes found in the shortlisted forks; start from the original",
+        "link": "https://github.com/google-research/bert",
+        "done": "Pin the original revision and document the original setup. Flag any GPU-only steps."
+      }
+    ],
+    "events": [
+      {
+        "label": "Discover openalex · getWork",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 999,
+        "calls": 0
+      },
+      {
+        "label": "Discover github · repos/get",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1193,
+        "calls": 0
+      },
+      {
+        "label": "Inspect /works/{id}",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 447,
+        "calls": 0
+      },
+      {
+        "label": "Provider credential declared",
+        "outcome": "Requesting Produck authentication",
+        "calls": 0,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 697,
+        "calls": 1
+      },
+      {
+        "label": "Access · repo",
+        "outcome": "public",
+        "calls": 1,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read openalex · paper",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 618,
+        "calls": 2
+      },
+      {
+        "label": "paper",
+        "outcome": "Validated via Produck",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · repo",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 999,
+        "calls": 2
+      },
+      {
+        "label": "repo",
+        "outcome": "Validated via Produck",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Choose investigation",
+        "outcome": "Archived or disabled · inspect forks",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Discover openalex · listWorks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 382,
+        "calls": 2
+      },
+      {
+        "label": "Discover github · repos/list-releases",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 631,
+        "calls": 2
+      },
+      {
+        "label": "Discover github · repos/list-forks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 691,
+        "calls": 2
+      },
+      {
+        "label": "Discover github · repos/get-readme",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 718,
+        "calls": 2
+      },
+      {
+        "label": "Inspect /works",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 475,
+        "calls": 2
+      },
+      {
+        "label": "Provider credential declared",
+        "outcome": "Requesting Produck authentication",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/readme",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 408,
+        "calls": 3
+      },
+      {
+        "label": "Access · docs",
+        "outcome": "public",
+        "calls": 3,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/releases",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 496,
+        "calls": 4
+      },
+      {
+        "label": "Access · releases",
+        "outcome": "managed",
+        "calls": 4,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/forks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 437,
+        "calls": 5
+      },
+      {
+        "label": "Access · forks",
+        "outcome": "managed",
+        "calls": 5,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · releases",
+        "via": "Produck",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "ms": 319,
+        "calls": 6
+      },
+      {
+        "label": "Produck · releases",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "calls": 6,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "GitHub · releases",
+        "outcome": "Access denied · trying public GitHub",
+        "calls": 6,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · forks",
+        "via": "Produck",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "ms": 326,
+        "calls": 7
+      },
+      {
+        "label": "Produck · forks",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "calls": 7,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "GitHub · forks",
+        "outcome": "Access denied · trying public GitHub",
+        "calls": 7,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Direct GitHub · releases",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 578,
+        "calls": 8
+      },
+      {
+        "label": "Read github · docs",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 976,
+        "calls": 8
+      },
+      {
+        "label": "docs",
+        "outcome": "Validated via Produck",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read openalex · citing",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1840,
+        "calls": 8
+      },
+      {
+        "label": "citing",
+        "outcome": "Validated via Produck",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Direct GitHub · forks",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 1834,
+        "calls": 8
+      },
+      {
+        "label": "Discover github · repos/compare-commits",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 611,
+        "calls": 8
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/compare/{basehead}",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 638,
+        "calls": 8
+      },
+      {
+        "label": "Access · compare",
+        "outcome": "managed",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · compare",
+        "via": "Produck",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "ms": 545,
+        "calls": 9
+      },
+      {
+        "label": "Produck · compare",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "calls": 9,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "GitHub · compare",
+        "outcome": "Access denied · trying public GitHub",
+        "calls": 9,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Direct GitHub · compare",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 485,
+        "calls": 10
+      },
+      {
+        "label": "Direct GitHub · compare",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 566,
+        "calls": 11
+      },
+      {
+        "label": "Direct GitHub · compare",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 541,
+        "calls": 12
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31T21:09:35.361Z",
+    "repo": "huggingface/transformers",
+    "doi": "10.18653/v1/2020.emnlp-demos.6",
+    "calls": 10,
+    "requests": 26,
+    "checks": [
+      {
+        "label": "Paper identity",
+        "value": "DOI matched",
+        "link": "https://doi.org/10.18653/v1/2020.emnlp-demos.6",
+        "source": "Produck · openalex"
+      },
+      {
+        "label": "Public repository",
+        "value": "huggingface/transformers",
+        "link": "https://github.com/huggingface/transformers",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Paper and code link",
+        "value": "README mentions this paper",
+        "link": "https://github.com/huggingface/transformers/blob/main/README.md#L184",
+        "source": "Produck · github",
+        "kind": "exact title",
+        "line": 184,
+        "excerpt": "title = \"Transformers: State-of-the-Art Natural Language Processing\","
+      },
+      {
+        "label": "Repository status",
+        "value": "Not archived",
+        "link": "https://github.com/huggingface/transformers",
+        "source": "Produck · github"
+      },
+      {
+        "label": "License",
+        "value": "Apache-2.0",
+        "link": "https://github.com/huggingface/transformers",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Stable release",
+        "value": "v5.27.1",
+        "link": "https://github.com/huggingface/transformers/releases/tag/v5.27.1",
+        "source": "Direct · GitHub"
+      },
+      {
+        "label": "README",
+        "value": "README.md",
+        "link": "https://github.com/huggingface/transformers/blob/main/README.md",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Issue #52527",
+        "value": "No overlap detected in sample",
+        "link": "https://github.com/huggingface/transformers/issues/52527",
+        "source": "Direct · GitHub"
+      },
+      {
+        "label": "Issue feed records",
+        "value": "100 including PRs",
+        "link": "https://github.com/huggingface/transformers/issues",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Open issues sampled",
+        "value": "16",
+        "link": "https://github.com/huggingface/transformers/issues",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Pull requests sampled",
+        "value": "100",
+        "link": "https://github.com/huggingface/transformers/pulls",
+        "source": "Produck · github"
+      }
+    ],
+    "forks": [],
+    "task": {
+      "title": "#52527 · TimesFM 2.5: forecasting more than 128 steps",
+      "link": "https://github.com/huggingface/transformers/issues/52527",
+      "detail": "Unassigned when checked. No obvious claim, hold or linked PR appeared in the sampled discussion and open pull requests. Recheck with maintainers before starting."
+    },
+    "plan": [
+      {
+        "minutes": 60,
+        "title": "Locate the reported result",
+        "done": "Record the table, dataset split and metric."
+      },
+      {
+        "minutes": 60,
+        "title": "Trace the code version",
+        "done": "Save the author link and revision, or document why they remain unknown."
+      },
+      {
+        "minutes": 120,
+        "title": "#52527 · TimesFM 2.5: forecasting more than 128 steps",
+        "link": "https://github.com/huggingface/transformers/issues/52527",
+        "done": "Recheck the discussion and linked PRs. Draft one test case for the issue. Flag any GPU-only steps."
+      }
+    ],
+    "events": [
+      {
+        "label": "Discover openalex · getWork",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 468,
+        "calls": 0
+      },
+      {
+        "label": "Inspect /works/{id}",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 449,
+        "calls": 0
+      },
+      {
+        "label": "Provider credential declared",
+        "outcome": "Requesting Produck authentication",
+        "calls": 0,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Discover github · repos/get",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 918,
+        "calls": 1
+      },
+      {
+        "label": "Read openalex · paper",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 525,
+        "calls": 1
+      },
+      {
+        "label": "paper",
+        "outcome": "Validated via Produck",
+        "calls": 1,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 730,
+        "calls": 1
+      },
+      {
+        "label": "Access · repo",
+        "outcome": "public",
+        "calls": 1,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · repo",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1109,
+        "calls": 2
+      },
+      {
+        "label": "repo",
+        "outcome": "Validated via Produck",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Choose investigation",
+        "outcome": "Active path · skip fork search",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Discover github · repos/list-releases",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 425,
+        "calls": 2
+      },
+      {
+        "label": "Discover openalex · listWorks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 631,
+        "calls": 2
+      },
+      {
+        "label": "Discover github · issues/list-for-repo",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 729,
+        "calls": 2
+      },
+      {
+        "label": "Discover github · pulls/list",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 731,
+        "calls": 2
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/releases",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 420,
+        "calls": 2
+      },
+      {
+        "label": "Access · releases",
+        "outcome": "managed",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /works",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 468,
+        "calls": 3
+      },
+      {
+        "label": "Provider credential declared",
+        "outcome": "Requesting Produck authentication",
+        "calls": 3,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · releases",
+        "via": "Produck",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "ms": 318,
+        "calls": 4
+      },
+      {
+        "label": "Produck · releases",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "calls": 4,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "GitHub · releases",
+        "outcome": "Access denied · trying public GitHub",
+        "calls": 4,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/issues",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 470,
+        "calls": 5
+      },
+      {
+        "label": "Access · issues",
+        "outcome": "public",
+        "calls": 5,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Discover github · repos/get-readme",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1213,
+        "calls": 6
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/readme",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 359,
+        "calls": 6
+      },
+      {
+        "label": "Access · docs",
+        "outcome": "public",
+        "calls": 6,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Direct GitHub · releases",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 751,
+        "calls": 7
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/pulls",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1276,
+        "calls": 7
+      },
+      {
+        "label": "Access · pulls",
+        "outcome": "public",
+        "calls": 7,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · docs",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 562,
+        "calls": 8
+      },
+      {
+        "label": "docs",
+        "outcome": "Validated via Produck",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read openalex · citing",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 2482,
+        "calls": 8
+      },
+      {
+        "label": "citing",
+        "outcome": "Validated via Produck",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · pulls",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 2110,
+        "calls": 8
+      },
+      {
+        "label": "pulls",
+        "outcome": "Validated via Produck",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · issues",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 3963,
+        "calls": 8
+      },
+      {
+        "label": "issues",
+        "outcome": "Validated via Produck",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Discover github · issues/list-events-for-timeline",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 608,
+        "calls": 8
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/issues/{issue_number}/timeline",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1516,
+        "calls": 8
+      },
+      {
+        "label": "Access · timeline",
+        "outcome": "managed",
+        "calls": 8,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · timeline",
+        "via": "Produck",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "ms": 316,
+        "calls": 9
+      },
+      {
+        "label": "Produck · timeline",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "calls": 9,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "GitHub · timeline",
+        "outcome": "Access denied · trying public GitHub",
+        "calls": 9,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Direct GitHub · timeline",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 713,
+        "calls": 10
+      },
+      {
+        "label": "Review #52527",
+        "outcome": "No overlap detected in sample",
+        "calls": 10,
+        "via": "OpenEnds"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31T21:09:45.672Z",
+    "repo": "google-research/bert",
+    "doi": "10.18653/v1/openends-missing-0000",
+    "calls": 5,
+    "requests": 15,
+    "checks": [
+      {
+        "label": "Paper identity",
+        "value": "Unresolved",
+        "link": "https://doi.org/10.18653/v1/openends-missing-0000",
+        "source": ""
+      },
+      {
+        "label": "Public repository",
+        "value": "google-research/bert",
+        "link": "https://github.com/google-research/bert",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Paper and code link",
+        "value": "User supplied · unverified",
+        "link": "https://github.com/google-research/bert",
+        "source": ""
+      },
+      {
+        "label": "Repository status",
+        "value": "Archived",
+        "link": "https://github.com/google-research/bert",
+        "source": "Produck · github"
+      },
+      {
+        "label": "License",
+        "value": "Apache-2.0",
+        "link": "https://github.com/google-research/bert",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Stable release",
+        "value": "Unresolved",
+        "link": "https://github.com/google-research/bert/releases",
+        "source": ""
+      },
+      {
+        "label": "README",
+        "value": "README.md",
+        "link": "https://github.com/google-research/bert/blob/master/README.md",
+        "source": "Produck · github"
+      },
+      {
+        "label": "Forks sampled",
+        "value": "Unresolved",
+        "link": "https://github.com/google-research/bert/forks",
+        "source": ""
+      }
+    ],
+    "forks": [],
+    "task": {
+      "title": "Fork comparison incomplete",
+      "link": "https://github.com/google-research/bert",
+      "detail": "At least one lookup failed or a file list may be incomplete. No fork recommended.",
+      "done": "Retry missing comparisons or inspect the full diffs before selecting a fork."
+    },
+    "plan": [
+      {
+        "minutes": 60,
+        "title": "Resolve the publication",
+        "done": "Confirm the DOI and title with the publisher."
+      },
+      {
+        "minutes": 60,
+        "title": "Trace the code version",
+        "done": "Save the author link and revision, or document why they remain unknown."
+      },
+      {
+        "minutes": 120,
+        "title": "Fork comparison incomplete",
+        "link": "https://github.com/google-research/bert",
+        "done": "Retry missing comparisons or inspect the full diffs before selecting a fork. Flag any GPU-only steps."
+      }
+    ],
+    "events": [
+      {
+        "label": "Discover github · repos/get",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 652,
+        "calls": 0
+      },
+      {
+        "label": "Discover openalex · getWork",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 653,
+        "calls": 0
+      },
+      {
+        "label": "Inspect /works/{id}",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 436,
+        "calls": 0
+      },
+      {
+        "label": "Provider credential declared",
+        "outcome": "Requesting Produck authentication",
+        "calls": 0,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 706,
+        "calls": 1
+      },
+      {
+        "label": "Access · repo",
+        "outcome": "public",
+        "calls": 1,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read openalex · paper",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 502,
+        "calls": 2
+      },
+      {
+        "label": "Produck · paper",
+        "outcome": "Upstream HTTP 404",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · repo",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 615,
+        "calls": 2
+      },
+      {
+        "label": "repo",
+        "outcome": "Validated via Produck",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Choose investigation",
+        "outcome": "Archived or disabled · inspect forks",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Discover github · repos/get-readme",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 626,
+        "calls": 2
+      },
+      {
+        "label": "Discover github · repos/list-releases",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 630,
+        "calls": 2
+      },
+      {
+        "label": "Discover github · repos/list-forks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 714,
+        "calls": 2
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/readme",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 362,
+        "calls": 2
+      },
+      {
+        "label": "Access · docs",
+        "outcome": "public",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/releases",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 396,
+        "calls": 3
+      },
+      {
+        "label": "Access · releases",
+        "outcome": "managed",
+        "calls": 3,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/forks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 390,
+        "calls": 4
+      },
+      {
+        "label": "Access · forks",
+        "outcome": "managed",
+        "calls": 4,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · releases",
+        "via": "Produck",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "ms": 345,
+        "calls": 5
+      },
+      {
+        "label": "Produck · releases",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "calls": 5,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "GitHub · releases",
+        "outcome": "Access denied · check Produck access or opt into direct GitHub",
+        "calls": 5,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · forks",
+        "via": "Produck",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "ms": 355,
+        "calls": 5
+      },
+      {
+        "label": "Produck · forks",
+        "outcome": "HTTP 401 · unauthenticated_access",
+        "calls": 5,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "GitHub · forks",
+        "outcome": "Access denied · check Produck access or opt into direct GitHub",
+        "calls": 5,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · docs",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 473,
+        "calls": 5
+      },
+      {
+        "label": "docs",
+        "outcome": "Validated via Produck",
+        "calls": 5,
+        "via": "OpenEnds"
+      }
+    ]
+  }
+]

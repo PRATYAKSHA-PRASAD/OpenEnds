@@ -1,4 +1,4 @@
-import {compareForks} from './forks.mts';
+import {archivedTask,compareForks} from './forks.mts';
 import {readmeMention} from './readme.mts';
 import {createRouter,type Row} from './router.mts';
 export function parseInput(raw:Row){
@@ -69,10 +69,8 @@ export async function investigate(input:ReturnType<typeof parseInput>,router:Ret
     check('README',doc?.data?.name,doc?.data?.html_url??url+'#readme',doc?.via);
     if(branch){
       report.forks=await compareForks(repo,r.default_branch,forks?.data??[],read);
-      const fork=report.forks[0];
+      report.task=archivedTask(url,report.forks,!!forks);
       check('Forks sampled',forks?forks.data.length+' returned · '+report.forks.length+' shortlisted':'',url+'/forks',forks?.via);
-      report.task=fork?{title:'Compare '+fork.name+' with the original',detail:fork.comparison?'Review the default branches and inspect any evaluation or data changes. This is a review priority, not a recommendation to switch.':'Branch comparison unresolved. Compare the evaluation script and data split manually before switching.',link:fork.comparison?.link??fork.url}
-        :{title:'Trace the original evaluation instructions',detail:'The original project is archived or disabled. No suitable fork was confirmed. Document the historical setup and search for an author-endorsed successor.',link:url+'/forks'};
     }else{
       const issuesOnly=issues?.data?.filter((i:Row)=>!i.pull_request && i.state==='open');
       let issue:Row|undefined;
@@ -119,14 +117,13 @@ export async function investigate(input:ReturnType<typeof parseInput>,router:Ret
   report.related=summarize(matches,false);
   const minutes=input.hours*60;
   const outcome=!r?'Save the verified repository URL or record which source is missing.':
-    report.forks.length?'List one code difference and its effect on the evaluation protocol.':
-    r.archived||r.disabled?'Record the historical setup and any missing version pins.':
+    r.archived||r.disabled?report.task.done:
     report.task.title.startsWith('#')?'Recheck the discussion and linked PRs. Draft one test case for the issue.':
     'Document a missing setup step or confirm the README covers it.';
   report.plan=[
     {minutes:minutes/4,title:p?'Locate the reported result':'Resolve the publication',done:p?'Record the table, dataset split and metric.':'Confirm the DOI and title with the publisher.'},
     {minutes:minutes/4,title:r?'Trace the code version':'Check the author’s code link',done:'Save the author link and revision, or document why they remain unknown.'},
-    {minutes:minutes/2,title:report.task.title,done:outcome+(input.hardware==='CPU'?' Flag any GPU-only steps.':' Record GPU memory requirements if documented.')}
+    {minutes:minutes/2,title:report.task.title,link:report.task.link,done:outcome+(input.hardware==='CPU'?' Flag any GPU-only steps.':' Record GPU memory requirements if documented.')}
   ];
   report.calls=router.count();report.requests=router.requests();return report;
 }
