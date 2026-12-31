@@ -41,6 +41,11 @@ with sync_playwright() as p:
     assert report['calls'] <= 12 and report['requests'] <= 40
     if case == 'bert':
         assert report['forks']
+        mention = next(c for c in report['checks'] if c['label'] == 'Paper and code link')
+        assert mention['value'] == 'README mentions this paper'
+        assert mention['source'] == 'Produck · github'
+        assert page.locator('blockquote').inner_text() == mention['excerpt']
+        assert report['plan'][-1]['title'] == report['task']['title']
     else:
         assert any(c['label'] == 'Pull requests sampled' and c['source'] for c in report['checks'])
     page.reload()

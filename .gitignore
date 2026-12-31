@@ -5,3 +5,17 @@ node_modules/
 probe-result.json
 openalex-result.json
 work/
+
+# Local planning notes and generated artifacts
+/BUILD.md
+/CATALOGUE.md
+/LEARNING.md
+/PRODUCT.md
+/PROGRESS.md
+/Run.ps1
+/probe.mts
+/submission/CHECKLIST.md
+/submission/*.mp4
+/submission/*.zip
+*.log
+__pycache__/

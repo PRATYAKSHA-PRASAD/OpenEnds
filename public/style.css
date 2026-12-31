@@ -96,3 +96,5 @@ footer{font-size:11px}
 blockquote{margin:8px 0;padding:10px 14px;background:var(--paper);border-left:3px solid var(--blue);font:14px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .changes{margin-top:8px}.changes div{padding:5px 0;font:13px/1.45 Consolas,monospace;overflow-wrap:anywhere}
+
+.coverage{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.coverage span{font-size:12px;color:#214480;background:#e8effa;border-radius:16px;padding:4px 10px}#progress{padding:10px 0;overflow-wrap:anywhere}.changes summary{padding:8px 0}#report .item a{overflow-wrap:anywhere}

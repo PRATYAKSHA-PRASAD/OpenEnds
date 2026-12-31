@@ -71,6 +71,7 @@ function log(event){
   events.push(event);
   el('li',$('events'),[event.via,event.label,event.outcome,event.ms!=null?event.ms+' ms':''].filter(Boolean).join(' · '));
   $('total').textContent=events.length+' events';
+  if(!current && $('progress'))$('progress').textContent=event.label+' · '+event.outcome;
 }
 const date=s=>s?new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date unknown';
 function show(r){
@@ -84,7 +85,14 @@ function show(r){
   el('div',root,'Investigation · '+date(r.date),'kicker');
   el('h1',root,r.paper?.title||'Paper unresolved · '+r.doi);
   el('p',root,[r.paper?.authors?.join(', '),r.paper?.year,r.repo].filter(Boolean).join(' · '));
-  if(!r.project||!r.paper||events.some(e=>/HTTP [45]|Network or format|Unrecognized|unavailable|No compatible/.test(e.outcome)))
+  const coverage=el('div',root,null,'coverage');
+  const sources=new Set([r.paper?.via,r.project?.via,...r.checks.map(c=>c.source),...r.forks.map(f=>f.comparison?.via),r.citations?.via,r.related?.via].filter(Boolean));
+  for(const source of sources)el('span',coverage,source);
+  if(!r.paper)el('p',root,'The DOI could not be verified. Repository findings are independent of the paper.');
+  if(!r.project)el('p',root,'Repository unavailable. Check the address or review access in the activity log.');
+  if(events.some(e=>/HTTP 401/.test(e.outcome)))
+    el('p',root,'Some routes denied access. Check each source label and the activity log for direct lookups.');
+  else if(events.some(e=>/HTTP [45]|Network or format|Unrecognized|unavailable|No compatible/.test(e.outcome)))
     el('p',root,'Some requests failed. Check the activity log for retries and direct lookups.');
   const next=section('Suggested next step','next');
   el('h3',next,r.task.title);el('p',next,r.task.detail);link(next,'Inspect on GitHub',r.task.link);
@@ -152,7 +160,7 @@ form.onsubmit=async e=>{
   const body=Object.fromEntries(new FormData(form));body.fallback=fields.fallback.checked;
   controller=new AbortController();events=[];current=null;
   screen(true);busy(true);$('trace').open=true;$('events').replaceChildren();$('total').textContent='';
-  $('report').replaceChildren();el('h2',$('report'),'Checking sources…');
+  $('report').replaceChildren();el('h2',$('report'),'Checking sources…');el('p',$('report'),'Matching the DOI and public repository…').id='progress';
   try{
     const res=await fetch('/api/investigate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
     if(!res.ok)throw Error(await res.text());
@@ -183,7 +191,7 @@ $('save').onclick=()=>{
 $('export').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify({report:current,events},null,2)],{type:'application/json'}));
-  a.download='OpenEnds-'+current.date.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  a.download='OpenEnds-'+current.repo.replace('/','-')+'-'+current.date.slice(0,19).replaceAll(':','-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 const dialog=document.querySelector('dialog');
 $('close').onclick=()=>dialog.close();
@@ -192,7 +200,7 @@ $('library').onclick=function openLibrary(){
   if(!library.length)el('p',list,'Save a report to revisit it here.');
   for(const entry of library){
     const row=el('div',list,null,'row'),r=entry.report;
-    el('button',row,r.repo+' · '+date(r.date)).onclick=()=>{
+    el('button',row,r.repo+' · '+date(r.date)+' · '+r.date.slice(11,16)+' UTC').onclick=()=>{
       dialog.close();screen(true);fill(r);events=[];$('events').replaceChildren();entry.events.forEach(log);show(structuredClone(r));
     };
     el('button',row,'Delete').onclick=()=>{

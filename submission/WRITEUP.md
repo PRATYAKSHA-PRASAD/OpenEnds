@@ -5,7 +5,7 @@ A fork can be several commits ahead without changing the implementation. OpenEnd
 
 Given a DOI and a public GitHub repository, OpenEnds uses Produck REST to discover read routes, inspect their parameters and fetch OpenAlex and GitHub records. It checks the README for a reference to the paper and builds a time-boxed plan that can be saved offline.
 
-In the BERT investigation, OpenEnds sampled 100 forks and compared three. One had no changed files. The others changed only Markdown and `llms.txt`. OpenEnds recommended the original repository and used that same decision in the plan. A failed comparison or potentially truncated file list would have left the result incomplete.
+The GitHub README returned through Produck contained the exact BERT paper title on [line 1098](https://github.com/google-research/bert/blob/master/README.md#L1098). That mention alone cannot establish author endorsement. In the BERT investigation, OpenEnds sampled 100 forks and compared three. One had no changed files. The others changed only Markdown and `llms.txt`. OpenEnds recommended the original repository and used that same decision in the plan. A failed comparison or potentially truncated file list would have left the result incomplete.
 
 For Transformers, the app screened 100 pull requests and checked the discussion on issue #52527. It found no obvious overlap in the sample. Availability still needs a fresh check before starting.
 
