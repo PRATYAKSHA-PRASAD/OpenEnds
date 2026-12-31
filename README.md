@@ -1,6 +1,6 @@
 # OpenEnds
 
-*Every end comes with a Beginning*
+*Every End comes with a Beginning*
 
 Investigate a paper and a public GitHub repository together. OpenEnds follows citations, checks for implementation options and turns gaps in the evidence into a short work plan.
 
