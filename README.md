@@ -70,3 +70,7 @@ flowchart LR
 ```
 
 Use the activity log to inspect individual requests, source labels and failures.
+
+### README evidence
+
+The server checks complete text READMEs for a DOI, an arXiv ID derived from an arXiv DOI, or the resolved title on a single line. Matching ignores case and repeated spaces. A match includes its line number and text (only the matched fragment on long lines). Mentions can be citations to other projects. Author endorsement remains unverified. Missing or incomplete content leaves the association unverified.

@@ -79,7 +79,7 @@ function show(r){
   const section=(title,cls)=>{const a=el('article',root,null,cls);el('h2',a,title);return a};
   const item=(a,label,value,href,source)=>{
     const row=el('div',a,null,'item');el('span',row,label);
-    const d=el('div',row);link(d,value,href);if(source)el('small',d,source);
+    const d=el('div',row);link(d,value,href);if(source)el('small',d,source);return d;
   };
   el('div',root,'Investigation · '+date(r.date),'kicker');
   el('h1',root,r.paper?.title||'Paper unresolved · '+r.doi);
@@ -91,7 +91,13 @@ function show(r){
   const jumps=el('div',root,null,'jumps');
   const evidence=section('Reproduction evidence');
   el('p',evidence,'The paper and repository were supplied together. Check the authors’ link, dataset split and metric before comparing results.');
-  for(const c of r.checks)item(evidence,c.label,c.value,c.link,c.source);
+  for(const c of r.checks){
+    const cell=item(evidence,c.label,c.value,c.link,c.source);
+    if(c.excerpt){
+      el('small',cell,c.kind+' · line '+c.line+' · author endorsement unverified');
+      el('blockquote',cell,c.excerpt);
+    }
+  }
   if(r.project?.pushed)item(evidence,'Last push',date(r.project.pushed),'https://github.com/'+r.repo,r.project.via);
   if(r.forks.length){
     const forks=section('Fork candidates');

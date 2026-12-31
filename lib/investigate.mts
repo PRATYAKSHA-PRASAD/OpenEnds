@@ -1,3 +1,4 @@
+import {readmeMention} from './readme.mts';
 import {createRouter,type Row} from './router.mts';
 export function parseInput(raw:Row){
   const doi=String(raw.doi??'').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i,'');
@@ -55,6 +56,11 @@ export async function investigate(input:ReturnType<typeof parseInput>,router:Ret
     note('Choose investigation',branch?'Archived or disabled · inspect forks':'Active path · skip fork search');
     const [rel,doc,forks,issues,pulls]=await Promise.all([read('releases',repo),read('docs',repo),
       branch?read('forks',repo):null,!branch&&r.has_issues!==false?read('issues',repo):null,!branch&&r.has_issues!==false?read('pulls',repo):null]);
+    const mention=readmeMention(doc?.data,doi,p?.title??p?.display_name);
+    if(mention){
+      const association=report.checks.find((c:Row)=>c.label==='Paper and code link');
+      Object.assign(association,{value:'README mentions this paper',source:doc?.via,...mention});
+    }
     const tag=rel?.data?.find((t:Row)=>!t.draft && !t.prerelease);
     check('Repository status',r.archived?'Archived':r.disabled?'Disabled':r.archived===false?'Not archived':'',url,repository?.via);
     check('License',r.license?.spdx_id==='NOASSERTION'?'':r.license?.spdx_id,url,repository?.via);

@@ -143,3 +143,21 @@ test('separate feed size from open issues and fork shortlist size',async()=>{
   const archived=await investigate(input,fixture({repo:{archived:true},forks:[]}).router);
   assert.equal(archived.checks.find((c:Row)=>c.label==='Forks sampled').value,'0 returned · 0 shortlisted');
 });
+import {readmeMention} from '../lib/readme.mts';
+function readme(text:string){
+  return {encoding:'base64',size:Buffer.byteLength(text),content:Buffer.from(text).toString('base64'),html_url:'https://github.com/org/test/blob/main/README.md'};
+}
+test('prefer DOI evidence and retain a source line',async()=>{
+  const docs=readme('A Study\nSee https://doi.org/10.1234/ABC.');
+  const result=await investigate(input,fixture({docs,repo:{archived:false},paper:{title:'A Study'}}).router);
+  const c=result.checks.find((c:Row)=>c.label==='Paper and code link');
+  assert.equal(c.kind,'DOI');assert.equal(c.line,2);assert.equal(c.link,docs.html_url+'#L2');
+  assert.equal(c.excerpt,'See https://doi.org/10.1234/ABC.');
+});
+test('link arXiv and normalized titles, reject identifiers with extra digits',()=>{
+  assert.equal(readmeMention(readme('https://arxiv.org/abs/1810.04805'),'10.48550/arXiv.1810.04805')?.kind,'arXiv ID');
+  assert.equal(readmeMention(readme('See A   STUDY.'),input.doi,'A Study')?.kind,'exact title');
+  assert.equal(readmeMention(readme('10.1234/abc123'),input.doi),null);
+  assert.equal(readmeMention({...readme(input.doi),size:999},input.doi),null);
+  assert.equal(readmeMention(undefined,input.doi),null);
+});
