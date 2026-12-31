@@ -1,4 +1,4 @@
-const version='openends-shell-v2';
+const version='openends-shell-v3';
 const assets=['/','/style.css','/app.js','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting()));

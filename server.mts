@@ -26,7 +26,7 @@ createServer(async(req,res)=>{
   if(req.headers.origin!=='http://'+req.headers.host || req.headers['content-type']!=='application/json')return fail(403,'Local requests only');
   let input;
   try{
-    let body='';for await(const chunk of req){body+=chunk;if(body.length>2048)return fail(413,'Input too long')}
+    let body='';for await(const chunk of req){body+=chunk;if(body.length>4096)return fail(413,'Input too long')}
     input=parseInput(JSON.parse(body));
   }catch(e){return fail(400,e instanceof Error && /^(Enter|Use)/.test(e.message)?e.message:'Check the paper and repository.')}
   if(!key&&!input.fallback)return fail(400,'Enable public API access or start with a Produck key.');
@@ -41,7 +41,7 @@ createServer(async(req,res)=>{
     if(!res.destroyed)res.write((key?text.replaceAll(key,'[redacted]'):text)+'\n');
   };
   try{
-    const router=createRouter(key,input.fallback,activity=>send({activity}),signal);
+    const router=createRouter(key,input.fallback,activity=>send({activity}),signal,!!input.target);
     send({result:await investigate(input,router)});
   }catch{send({error:'Investigation interrupted. Review the activity log and try again.'})}
   finally{busy=false;res.end()}

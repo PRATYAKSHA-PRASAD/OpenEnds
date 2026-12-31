@@ -28,8 +28,13 @@
 <div class="row"><h2>New investigation</h2><button type="button" id="clear">Reset</button></div>
 <div class="grid"><label>Paper DOI<input name="doi" required maxlength="240" placeholder="10.18653/v1/N19-1423"></label>
 <label>GitHub repository<input name="repo" required maxlength="175" placeholder="owner/repository or GitHub URL"></label></div>
+<label class="target">Target result <small>Optional · adds a repository file review</small>
+<input name="target" maxlength="180" placeholder="Table number, dataset, metric and reported score">
+<small id="targetNote" hidden>Checks up to six public files. Limit of 22 provider attempts. The target stays local.</small>
+</label>
 <details id="options"><summary>Research question &amp; resources <small id="defaults">4 hours · CPU</small></summary>
 <div class="grid"><label>Public search terms (optional)<input name="idea" maxlength="150" placeholder="e.g. multilingual BERT evaluation"></label><div class="grid"><label>Hours<input name="hours" type="number" min="1" max="48" value="4" required></label><label>Hardware<select name="hardware"><option>CPU</option><option>GPU</option></select></label></div></div>
+<label>Contribution focus<select name="skill"><option value="any">Any skill</option><option value="documentation">Documentation</option><option value="testing">Testing</option><option value="python">Python</option><option value="modeling">Modeling</option></select></label>
 </details>
 <div class="row actions"><div><label class="toggle"><input name="fallback" type="checkbox"> Allow direct public API lookups</label><small id="privacy">Searches go to Produck. Optional fallback uses OpenAlex, Crossref and GitHub.</small></div>
 <button class="primary" id="submit">Investigate <span>→</span></button></div>

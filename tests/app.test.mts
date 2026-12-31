@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseInput,investigate,chooseTask,reviewDiscussion} from '../lib/investigate.mts';
+import {parseInput,investigate,chooseTask,reviewDiscussion,descriptionRisk} from '../lib/investigate.mts';
 import {createRouter,unwrap,type Row} from '../lib/router.mts';
 
 const input=parseInput({doi:'https://doi.org/10.1234/abc',repo:'https://github.com/org/test.git',hours:6,hardware:'GPU',idea:'text classification'});
@@ -17,7 +17,7 @@ test('match only requested public identities and verified references',()=>{
   assert.equal(unwrap({results:[work]},'citing','https://openalex.org/W3'),undefined);
 });
 test('assigned, overlapping and locked issues are excluded',()=>{
-  const i={title:'Update evaluation scripts',state:'open',number:7};
+  const i={body:'The evaluation example fails.',title:'Update evaluation scripts',state:'open',number:7};
   for(const p of [{body:'Closes #7'},{title:i.title}])assert.equal(chooseTask([i],[p]),undefined);
   assert.equal(chooseTask([{...i,locked:true},{...i,assignees:[{}]},{...i,pull_request:{}}],[]),undefined);
   assert.equal(chooseTask([i],[]),i);
@@ -90,7 +90,7 @@ test('discussion gates catch deferred work, claims, linked PRs and incomplete pa
   assert.equal(reviewDiscussion([],0),'No overlap detected in sample');
 });
 test('skip a deferred issue and inspect the next candidate',async()=>{
-  const issues=[2,1].map(number=>({state:'open',number,title:'Improve docs',comments:1,html_url:'https://github.com/org/test/issues/'+number}));
+  const issues=[2,1].map(number=>({state:'open',number,title:'Improve docs',body:'Missing manual.',comments:1,html_url:'https://github.com/org/test/issues/'+number}));
   const {router}=fixture({repo:{archived:false},issues,pulls:[]});
   const read=router.read;
   const r=await investigate(input,{...router,read:async(op,id)=>op==='timeline'?{via:'fixture',data:[{event:'commented',body:id.endsWith('/2')?'Hold off':'Thanks'}]}:read(op)});
@@ -174,6 +174,7 @@ test('limit fork comparisons and prioritize review of evaluation changes',async(
   assert.equal(calls[0],'org/test/org:main...a:main');
   assert.equal(forks[0].name,'c/test');
   assert.equal(forks[0].comparison.files[0].review,true);
+  assert.ok(forks[0].comparison.files[0].diff.includes('#diff-'));
   assert.equal(forks[0].comparison.behind,1);
   assert.equal(forks[2].comparison,null);
 });
@@ -253,4 +254,55 @@ test('failed fork listing is incomplete',async()=>{
   const r=await investigate(input,fixture({repo:{archived:true}}).router);
   assert.match(r.task.title,/incomplete/i);
   assert.equal(r.plan.at(-1).title,r.task.title);
+});
+
+test('original description excludes claimed work before requesting timelines',async()=>{
+  const first={number:52527,title:'Forecasting',state:'open',comments:0,body:'I have a working version locally: an optional argument.',html_url:'https://github.com/org/test/issues/52527'};
+  const next={...first,number:51,body:'The manual is missing installation steps.',html_url:'https://github.com/org/test/issues/51'};
+  assert.equal(chooseTask([first,next],[]),next);
+  const {router,calls}=fixture({repo:{archived:false},issues:[first,next],pulls:[],timeline:[]});
+  const r=await investigate(input,router);
+  assert.match(r.task.title,/^#51 /);
+  assert.equal(calls.filter(c=>c==='timeline').length,1);
+  assert.ok(r.checks.some((c:Row)=>c.label==='Issue #52527' && c.value==='Possible claim in description'));
+});
+test('description signals include offers, holds and links but exclude ordinary problem statements',()=>{
+  for(const body of ['Happy to open a PR either way','I am working on this','Please assign this to me','I have a patch','I’ve already written a fix','Our draft PR is ready','I can submit a pull request','See PR #501','Please hold off',null,'<!-- instructions -->'])
+    assert.ok(descriptionRisk(body),String(body));
+  for(const body of ['I have a question about the model.','I cannot find a working version.', 'Could someone submit a PR?', 'The model is not working on Windows.'])
+    assert.equal(descriptionRisk(body),null);
+});
+
+test('rate limit stops further direct GitHub calls and keeps other providers available',async t=>{
+  const events:Row[]=[];
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async(url:string)=>{
+    calls++;
+    if(url.includes('openalex'))return Response.json({doi:input.doi,title:'Paper'});
+    return Response.json({},{status:403,headers:{'x-ratelimit-remaining':'0','x-ratelimit-reset':'1798750800'}});
+  });
+  const router=createRouter('',true,e=>events.push(e),new AbortController().signal);
+  assert.equal(await router.read('forks',input.repo),null);
+  assert.equal(await router.read('tree',input.repo+'/main'),null);
+  assert.ok(events.some(e=>e.outcome.includes('GitHub rate limit reached · reset')));
+  assert.equal((await router.read('paper',input.doi))?.data.title,'Paper');
+  assert.equal(calls,2);
+});
+
+test('skill and short time preference rank eligible issues without overriding ownership',()=>{
+  const issue=(number:number,title:string)=>({number,title,body:'Steps missing',state:'open'});
+  const docs=issue(1,'Improve documentation');
+  const test=issue(2,'Missing regression test');
+  assert.equal(chooseTask([docs,test],[],'testing',6),test);
+  assert.equal(chooseTask([docs,test],[],'any',1),docs);
+  assert.equal(chooseTask([docs,{...test,body:'I have a working version locally'}],[],'testing',6),docs);
+});
+
+test('offers in a later comment trigger the same caution as the original issue',()=>{
+  const check=(body:string)=>reviewDiscussion([{event:'commented',body}],1);
+  assert.equal(check('Happy to submit a PR.'),'Possible claim');
+  assert.equal(check('I have a working version locally.'),'Possible claim');
+  assert.equal(check('<!-- template -->'),'Needs review');
+  assert.equal(check('This is deferred.'),'Work deferred');
+  assert.equal(check('Here are the steps to reproduce.'),'No overlap detected in sample');
 });

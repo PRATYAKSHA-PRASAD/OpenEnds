@@ -13,6 +13,7 @@ function link(parent,text,url){
   const a=el('a',parent,text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
 }
 function settings(){
+  $('targetNote').hidden=!fields.target.value.trim();
   $('defaults').textContent=fields.hours.value+' h · '+fields.hardware.value;
   $('submit').disabled=!online||(!configured&&!fields.fallback.checked);
 }
@@ -49,11 +50,13 @@ addEventListener('beforeinstallprompt',event=>{
 addEventListener('appinstalled',()=>{$('install').hidden=true});
 settings();
 function fill(data){
-  for(const name of ['doi','repo','idea','hours','hardware'])fields[name].value=data[name]??'';
+  for(const name of ['doi','repo','idea','target','hours','hardware'])fields[name].value=data[name]??'';
+  fields.skill.value=data.skill||'any';
   settings();
 }
 for(const button of document.querySelectorAll('[data-example]'))button.onclick=()=>{
   const bert=button.dataset.example==='bert';
+  fields.target.value='';settings();
   fields.doi.value=bert?'10.18653/v1/N19-1423':'10.18653/v1/2020.emnlp-demos.6';
   fields.repo.value=bert?'google-research/bert':'huggingface/transformers';
   fields.doi.focus();
@@ -74,6 +77,46 @@ function log(event){
   if(!current && $('progress'))$('progress').textContent=event.label+' · '+event.outcome;
 }
 const date=s=>s?new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date unknown';
+function comparison(parent,r){
+  const citing=new Set((r.citations?.works||[]).map(w=>w.url));
+  const references=new Map();
+  for(const w of [...(r.citations?.works||[]),...(r.related?.works||[])])references.set(w.url,w.title);
+  if(!references.size)return;
+  const panel=el('details',parent,null,'matrix');
+  el('summary',panel,'Compare papers · your notes');
+  el('p',panel,'Open each source and record what it actually reports. Classify citations after reading the paper. Save to keep your notes locally. JSON exports include them.');
+  if(r.target)el('p',panel,'Target · '+r.target);
+  const table=el('table',panel);
+  const head=el('tr',el('thead',table));
+  for(const heading of ['Paper','Method','Dataset','Metric','Citation role'])el('th',head,heading).scope='col';
+  const body=el('tbody',table);
+  const original='https://doi.org/'+r.doi;
+  for(const [url,title] of [[original,r.paper?.title||r.doi],...references]){
+    const row=el('tr',body);
+    const header=el('th',row);header.scope='row';
+    link(header,title,url);
+    const notes=r.notes?.[url]||{};
+    for(const field of ['Method','Dataset','Metric','Citation role']){
+      const cell=el('td',row);
+      const role=field==='Citation role';
+      if(role&&!citing.has(url)){
+        el('small',cell,url===original?'Original':'Search result');continue;
+      }
+      const label=el('label',cell);
+      el('span',label,field);
+      const control=el(role?'select':'input',label);
+      if(role){
+        for(const option of ['Unreviewed','Extends','Tests','Only cites','Unclear'])el('option',control,option);
+      }else{control.placeholder='Add note';control.maxLength=120}
+      control.setAttribute('aria-label',field+' for '+title);
+      control.value=notes[field]??(role?'Unreviewed':'');
+      control.oninput=()=>{
+        r.notes??={};r.notes[url]??={};r.notes[url][field]=control.value;
+        $('save').textContent='Save changes';
+      };
+    }
+  }
+}
 function show(r){
   current=r;busy(false);$('trace').open=false;
   const root=$('report');root.replaceChildren();
@@ -90,14 +133,46 @@ function show(r){
   for(const source of sources)el('span',coverage,source);
   if(!r.paper)el('p',root,'The DOI could not be verified. Repository findings are independent of the paper.');
   if(!r.project)el('p',root,'Repository unavailable. Check the address or review access in the activity log.');
+  const limit=events.find(e=>e.outcome.includes('GitHub rate limit reached'));
+  if(limit)el('p',root,limit.outcome+'. Direct GitHub checks are incomplete.');
   if(events.some(e=>/HTTP 401/.test(e.outcome)))
     el('p',root,'Some routes denied access. Check each source label and the activity log for direct lookups.');
   else if(events.some(e=>/HTTP [45]|Network or format|Unrecognized|unavailable|No compatible/.test(e.outcome)))
     el('p',root,'Some requests failed. Check the activity log for retries and direct lookups.');
-  const next=section('Suggested next step','next');
+  const next=section('Repository next step','next');
   el('h3',next,r.task.title);el('p',next,r.task.detail);link(next,'Inspect on GitHub',r.task.link);
+  if(r.fit){
+    const reason=r.fit.skill==='any'?'':(r.fit.matched?'Title or labels match ':'No title or label match for ')+r.fit.skill+'. ';
+    el('p',next,reason+r.fit.scope+' Completion time is unknown.');
+  }
   const jumps=el('div',root,null,'jumps');
-  const evidence=section('Reproduction evidence');
+  let readiness;
+  if(r.repro){
+    readiness=section('Reproduction checklist');
+    el('p',readiness,'Found means a source contains a clue. Verify it against the selected result. No experiment was run.');
+    const scope=el('details',readiness,null,'scope');
+    el('summary',scope,r.repro.coverage+' · '+r.repro.inspected.length+' sources');
+    for(const file of r.repro.inspected)link(el('div',scope),file.path+' · '+file.via,file.link);
+    if(r.repro.unavailable.length)el('p',scope,'Unavailable · '+r.repro.unavailable.join(', '));
+    for(const row of r.repro.rows){
+      const line=el('div',readiness,null,'item');
+      const name=el('div',line);
+      el('strong',name,row.label);
+      const content=el('div',line);
+      el('span',content,row.status,row.status==='Found'?'found':'missing');
+      if(row.missing.length)el('small',content,'Still needed · '+row.missing.join(', '));
+      for(const ev of row.evidence){
+        if(ev.via==='User supplied')el('p',content,ev.text+' · user supplied');
+        else{
+          const source=el('details',content,null,'source');
+          el('summary',source,ev.name+' · '+ev.path);
+          el('blockquote',source,ev.text);
+          link(source,'View source · '+ev.via,ev.link);
+        }
+      }
+    }
+  }
+  const evidence=section('Repository and paper evidence');
   el('p',evidence,'The paper and repository were supplied together. Check the authors’ link, dataset split and metric before comparing results.');
   for(const c of r.checks){
     const cell=item(evidence,c.label,c.value,c.link,c.source);
@@ -122,7 +197,12 @@ function show(r){
       const flags=c.files.filter(file=>file.review).length;
       el('summary',details,c.files.length+' files returned · '+flags+' flagged for review');
       if(c.incomplete||c.files.length>=300)el('small',details,'The file list may be incomplete.');
-      for(const file of c.files)el('div',details,(file.review?'Review · ':'')+(file.kind?file.kind+' · ':'')+file.path+' · '+file.status);
+      for(const file of c.files){
+        const caption=(file.review?'Review · ':'')+(file.kind?file.kind+' · ':'')+file.path+' · '+file.status;
+        const row=el('div',details);
+        if(file.diff)link(row,caption+' · view diff',file.diff);
+        else row.textContent=caption;
+      }
     }
   }
   const papers=el('div',root,null,r.idea?'papers':'');
@@ -136,8 +216,10 @@ function show(r){
   };
   if('citations' in r)works('Later citations',r.citations,r.paper?.id?'Citation only · cites:'+r.paper.id.split('/').pop()+'. A reference alone cannot confirm or challenge the result.':'A verified OpenAlex work ID is needed.',r.citationNote);
   if(r.idea)works('Related work',r.related,'OpenAlex search for “'+r.idea+'”. Compare the method, dataset and metric. This search cannot establish novelty.');
+  comparison(papers,r);
   const plan=section('Exploration plan · '+(r.hours||4)+' h · '+(r.hardware||'CPU'));
-  for(const [target,label] of [[evidence,'Evidence'],[papers,'Research'],[plan,'Plan'],[$('trace'),'Activity']]){
+  for(const [target,label] of [[readiness,'Checklist'],[evidence,'Evidence'],[papers,'Research'],[plan,'Plan'],[$('trace'),'Activity']]){
+    if(!target)continue;
     target.id ||= label.toLowerCase();
     const button=el('button',jumps,label);
     button.onclick=()=>{if(target.id==='trace')target.open=true;target.scrollIntoView();target.tabIndex=-1;target.focus({preventScroll:true})};

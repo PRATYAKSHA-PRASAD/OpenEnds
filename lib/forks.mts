@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import type {Row,createRouter} from './router.mts';
 
 const branch=/^(?!.*\.\.)(?!.*\/\/)[\w][\w./-]{0,199}$/;
@@ -51,7 +52,8 @@ export async function compareForks(repo:string,base:string,records:Row[],read:Re
     const data=result.data;
     const files=data.files?.map((file:Row)=>{
       const kind=changeKind(file.filename);
-      return {path:file.filename,status:file.status,kind,
+      const diff=link+'#diff-'+createHash('sha256').update(file.filename).digest('hex');
+      return {path:file.filename,status:file.status,kind,diff,
         review:!!kind && (sensitive.test(file.filename)||sensitive.test(file.previous_filename??''))};
     })??null;
     const incomplete=!files||files.length>=300||data.truncated===true||data.files_truncated===true||data.total_files>files.length;

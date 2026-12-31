@@ -10,6 +10,8 @@ const operations={
   issues:['github','issues/list-for-repo','/repos/{owner}/{repo}/issues'],
   timeline:['github','issues/list-events-for-timeline','/repos/{owner}/{repo}/issues/{issue_number}/timeline'],
   pulls:['github','pulls/list','/repos/{owner}/{repo}/pulls'],
+  tree:['github','git/get-tree','/repos/{owner}/{repo}/git/trees/{tree_sha}'],
+  blob:['github','git/get-blob','/repos/{owner}/{repo}/git/blobs/{file_sha}'],
   docs:['github','repos/get-readme','/repos/{owner}/{repo}/readme']
 } as const;
 export type Operation=keyof typeof operations;
@@ -47,6 +49,14 @@ export function unwrap(value:any,op:Operation,identity:string,depth=0):any {
   }
   if(op==='paper' && typeof value.doi==='string' && value.doi.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'')===identity.toLowerCase() && (value.title||value.display_name))return value;
   if(op==='repo' && value.private===false && value.full_name?.toLowerCase()===identity.toLowerCase())return value;
+  if(op==='tree'||op==='blob'){
+    const [owner,repo,ref]=identity.split('/');
+    const base='https://api.github.com/repos/'+owner+'/'+repo+'/git/';
+    if(typeof value.sha==='string' && /^[a-f0-9]{40}$/.test(value.sha)){
+      if(op==='tree' && Array.isArray(value.tree) && value.url?.toLowerCase()===(base+'trees/'+value.sha).toLowerCase())return value;
+      if(op==='blob' && value.sha===ref && value.url?.toLowerCase()===(base+'blobs/'+ref).toLowerCase() && value.encoding==='base64')return value;
+    }
+  }
   if(op==='docs' && value.type==='file' && value.html_url?.toLowerCase().startsWith('https://github.com/'+identity.toLowerCase()+'/'))return value;
   if((op==='citing'||op==='related') && value.results?.length===0 && value.meta?.count===0)return [];
   for(const k of ['body','data','result','response','json','payload','content','text','items','results','output']){
@@ -56,10 +66,11 @@ export function unwrap(value:any,op:Operation,identity:string,depth=0):any {
   }
 }
 
-export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, signal:AbortSignal){
-  let calls=0,requests=0;
+export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, signal:AbortSignal,deep=false){
+  const maxCalls=deep?22:12,maxRequests=deep?55:40;
+  let calls=0,requests=0,githubLimit='';
   async function request(url:string, label:string, body?:Row, retry=true):Promise<any>{
-    if(signal.aborted || requests>=40)throw new Problem('Request budget reached or cancelled');
+    if(signal.aborted || requests>=maxRequests)throw new Problem('Request budget reached or cancelled');
     requests++;
     const start=Date.now(), via=url.startsWith(router);
     const send=(outcome:string)=>emit({label,via:via?'Produck':new URL(url).hostname,outcome,ms:Date.now()-start,calls});
@@ -71,6 +82,13 @@ export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, s
         if(via && retry && !url.endsWith('/call') && [502,503,504].includes(response.status)){
           send('HTTP '+response.status+' · retry');await new Promise(resolve=>setTimeout(resolve,1200));
           return request(url,label,body,false);
+        }
+        if(url.startsWith('https://api.github.com/') &&
+          (response.status===429 || (response.status===403 && response.headers.get('x-ratelimit-remaining')==='0'))){
+          const reset=Number(response.headers.get('x-ratelimit-reset'));
+          const when=Number.isSafeInteger(reset)&&reset>0&&reset<8640000000000?new Date(reset*1000).toISOString():null;
+          githubLimit='GitHub rate limit reached'+(when?' · reset '+when:'');
+          throw new Problem('HTTP '+response.status+' · '+githubLimit);
         }
         let hint='';
         if(via){
@@ -92,7 +110,7 @@ export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, s
     }
   }
   const note=(label:string,outcome:string)=>emit({label,outcome,calls,via:'OpenEnds'});
-  function spend(){if(calls>=12 || signal.aborted)throw new Problem('Call limit or cancelled');calls++}
+  function spend(){if(calls>=maxCalls || signal.aborted)throw new Problem('Call limit or cancelled');calls++}
   // Citing and related searches share a schema, but execute different queries.
   const routes=new Map<string,Promise<Row>>();
   async function discover(op:Operation):Promise<Row>{
@@ -154,23 +172,26 @@ export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, s
     const [owner,repo,number]=identity.split('/');
     if(op==='timeline'&&!/^[1-9][0-9]{0,9}$/.test(number??''))return null;
     const search=op==='citing'||op==='related';
-    const queryParams:Row=op==='citing'?{filter:'cites:'+identity.split('/').pop()}:op==='related'?{search:identity}:['pulls','timeline','issues','forks'].includes(op)?{per_page:100}:{};
+    if(op==='tree'&&!/^[\w.-]{1,150}$/.test(number??''))return null;
+    if(op==='blob'&&!/^[0-9a-f]{40}$/.test(number??''))return null;
+    const queryParams:Row=op==='tree'?{recursive:'1'}:op==='citing'?{filter:'cites:'+identity.split('/').pop()}:op==='related'?{search:identity}:['pulls','timeline','issues','forks'].includes(op)?{per_page:100}:{};
     const ref=identity.slice(owner.length+(repo?.length??0)+2);
-    const params=op==='compare'?{owner,repo,basehead:ref}:op==='timeline'?{owner,repo,issue_number:Number(number)}:search?{}:op==='paper'?{id:'doi:'+identity}:{owner,repo};
+    const params=op==='tree'?{owner,repo,tree_sha:number}:op==='blob'?{owner,repo,file_sha:number}:op==='compare'?{owner,repo,basehead:ref}:op==='timeline'?{owner,repo,issue_number:Number(number)}:search?{}:op==='paper'?{id:'doi:'+identity}:{owner,repo};
     if(key && !denied.has(op)){
       try{
         const data=unwrap(await routed(op,params,queryParams),op,identity);
         if(data===undefined)throw new Problem('Unrecognized or unmatched record');
         note(op,'Validated via Produck');return {via:'Produck · '+provider,data};
       }catch(e){
-        if(op==='compare' && e instanceof Problem && e.message.startsWith('HTTP 401'))denied.add(op);
+        if(['compare','blob','timeline'].includes(op) && e instanceof Problem && e.message.startsWith('HTTP 401'))denied.add(op);
         note('Produck · '+op,e instanceof Problem?e.message:'Unresolved');
         if(e instanceof Problem && e.message.startsWith('HTTP 401') && provider==='github')
           note('GitHub · '+op,fallback?'Access denied · trying public GitHub':'Access denied · check Produck access or opt into direct GitHub');
       }
     }
     if(!fallback || signal.aborted)return null;
-    if(calls>=12){note(op,'Provider attempt limit reached');return null}
+    if(githubLimit && provider==='github'){note(op,githubLimit);return null}
+    if(calls>=maxCalls){note(op,'Provider attempt limit reached');return null}
     try{
       spend();
       if(search){
@@ -188,7 +209,7 @@ export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, s
         if(m?.DOI?.toLowerCase()!==identity.toLowerCase() || !m.title?.[0])throw new Problem('DOI mismatch');
         return {via:'Direct · Crossref',data:{title:m.title[0],doi:m.DOI,publication_year:m.published?.['date-parts']?.[0]?.[0],authors:m.author?.slice(0,6).map((a:Row)=>[a.given,a.family].filter(Boolean).join(' '))}};
       }
-      const url='https://api.github.com'+path.replace('{owner}',owner).replace('{repo}',repo).replace('{issue_number}',number).replace('{basehead}',encodeURIComponent(ref))+(['pulls','timeline','issues','forks'].includes(op)?'?per_page=100':'');
+      const url='https://api.github.com'+path.replace('{owner}',owner).replace('{repo}',repo).replace('{issue_number}',number).replace('{basehead}',encodeURIComponent(ref)).replace('{tree_sha}',number).replace('{file_sha}',number)+(op==='tree'?'?recursive=1':'' )+(['pulls','timeline','issues','forks'].includes(op)?'?per_page=100':'');
       const data=unwrap(await request(url,'Direct GitHub · '+op),op,identity);
       if(data===undefined)throw new Problem('Unmatched response');
       return {via:'Direct · GitHub',data};

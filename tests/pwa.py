@@ -15,6 +15,8 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
     page.evaluate("""localStorage.setItem('openends',JSON.stringify([{report:{
         repo:'fixture/test',doi:'10.1234/test',date:'2026-12-31T00:00:00Z',
         task:{title:'Test saved report',detail:'Sample',link:'https://github.com/fixture/test'},
+        citations:{works:[{title:'Later work',date:'2026-01-01',url:'https://openalex.org/W123'}]},
+        related:{works:[{title:'Later work',date:'2026-01-01',url:'https://openalex.org/W123'}]},idea:'example',
         checks:[],forks:[],plan:[{title:'Offline',minutes:10}],completed:[true],calls:0
     },events:[]}]))""")
     context.set_offline(True)
@@ -24,6 +26,19 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
     page.click('#library')
     page.click('#saved button:first-child')
     assert page.is_checked('.step input')
+    page.set_viewport_size({'width':375,'height':812})
+    page.click('.matrix summary')
+    assert page.locator('.matrix tbody tr').count()==2
+    page.fill('[aria-label="Dataset for Later work"]','SQuAD')
+    page.select_option('.matrix select','Tests')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.click('#save')
+    page.reload(wait_until='domcontentloaded')
+    page.click('#library')
+    page.click('#saved button:first-child')
+    page.click('.matrix summary')
+    assert page.input_value('[aria-label="Dataset for Later work"]')=='SQuAD'
+    assert page.input_value('.matrix select')=='Tests'
     urls = page.evaluate("""async()=> (await Promise.all((await caches.keys()).map(async k=>
       (await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat()""")
     assert set(urls)=={'/','/app.js','/style.css','/manifest.webmanifest','/icon-192.png','/icon-512.png'}

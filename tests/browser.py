@@ -19,10 +19,11 @@ with sync_playwright() as p:
     page.click('#submit')
     page.wait_for_selector('#error:has-text("Enter a DOI")')
     page.click('[data-example=' + case + ']')
+    if case == 'bert':page.fill('[name=target]', 'Table 2 · SQuAD 1.1 Test F1 93.2')
     page.click('#options summary')
     page.fill('[name=idea]', 'multilingual BERT')
     page.fill('[name=hours]', '6')
-    page.select_option('select', 'GPU')
+    page.select_option('[name=hardware]', 'GPU')
     page.check('[name=fallback]')
     page.click('#submit')
     page.wait_for_selector('#report .next', timeout=110000)
@@ -38,16 +39,21 @@ with sync_playwright() as p:
     assert report['project']['archived'] == (case == 'bert')
     assert report['citations']['works'] and report['related']['works']
     assert report['completed'][0] and report['hardware'] == 'GPU'
-    assert report['calls'] <= 12 and report['requests'] <= 40
+    assert report['calls'] <= (22 if report['target'] else 12) and report['requests'] <= (55 if report['target'] else 40)
     if case == 'bert':
         assert report['forks']
+        assert len(report['repro']['rows']) == 8
+        assert page.locator('#checklist .item').count() == 8
+        assert any(f['path'].endswith('.py') for f in report['repro']['inspected'])
         mention = next(c for c in report['checks'] if c['label'] == 'Paper and code link')
         assert mention['value'] == 'README mentions this paper'
         assert mention['source'] == 'Produck · github'
-        assert page.locator('blockquote').inner_text() == mention['excerpt']
+        assert page.locator('#evidence blockquote').inner_text() == mention['excerpt']
         assert report['plan'][-1]['title'] == report['task']['title']
     else:
         assert any(c['label'] == 'Pull requests sampled' and c['source'] for c in report['checks'])
+    if case=='hf':
+        assert not report['task']['title'].startswith('#52527 ')
     page.reload()
     page.click('#library')
     page.click('#saved button:first-child')
