@@ -1,0 +1,48 @@
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {createRouter} from './lib/router.mts';
+import {parseInput,investigate} from './lib/investigate.mts';
+const key=process.env.PRODUCK_API_KEY?.trim()||'';
+const port=Number(process.env.PORT||4317);
+const files:Record<string,string>={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript',
+  '/sw.js':'text/javascript','/manifest.webmanifest':'application/manifest+json',
+  '/icon-192.png':'image/png','/icon-512.png':'image/png'};
+let busy=false;
+createServer(async(req,res)=>{
+  res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'");
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const path=req.url||'/';
+  const fail=(code:number,message:string)=>{res.writeHead(code,{'Content-Type':'text/plain'});res.end(message)};
+  if(!['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host??''))return fail(403,'Invalid host');
+  if(req.method==='GET' && Object.hasOwn(files,path)){
+    try{
+      const data=await readFile(new URL('./public'+(path==='/'?'/index.html':path),import.meta.url));
+      res.writeHead(200,{'Content-Type':files[path]+(files[path]==='image/png'?'':'; charset=utf-8')});res.end(data);
+    }catch{fail(404,'Unavailable')}return;
+  }
+  if(path==='/api/status'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({configured:!!key}));return}
+  if(path!=='/api/investigate'||req.method!=='POST')return fail(404,'Missing endpoint');
+  if(req.headers.origin!=='http://'+req.headers.host || req.headers['content-type']!=='application/json')return fail(403,'Local requests only');
+  let input;
+  try{
+    let body='';for await(const chunk of req){body+=chunk;if(body.length>2048)return fail(413,'Input too long')}
+    input=parseInput(JSON.parse(body));
+  }catch(e){return fail(400,e instanceof Error && /^(Enter|Use)/.test(e.message)?e.message:'Check the paper and repository.')}
+  if(!key&&!input.fallback)return fail(400,'Enable public API access or start with a Produck key.');
+  if(busy)return fail(429,'An investigation is already running.');
+  busy=true;
+  const controller=new AbortController();
+  res.on('close',()=>controller.abort());
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(100000)]);
+  res.writeHead(200,{'Content-Type':'application/x-ndjson'});
+  const send=(event:unknown)=>{
+    const text=JSON.stringify(event);
+    if(!res.destroyed)res.write((key?text.replaceAll(key,'[redacted]'):text)+'\n');
+  };
+  try{
+    const router=createRouter(key,input.fallback,activity=>send({activity}),signal);
+    send({result:await investigate(input,router)});
+  }catch{send({error:'Investigation interrupted. Review the activity log and try again.'})}
+  finally{busy=false;res.end()}
+}).listen(port,'127.0.0.1',()=>console.log('OpenEnds http://127.0.0.1:'+port,key?'· Produck configured':'· public access only'));

@@ -1,0 +1,183 @@
+const $=id=>document.getElementById(id), form=$('form'), fields=form.elements;
+let current,events=[],controller,online=false,configured=false,library=[];
+try{library=JSON.parse(localStorage.getItem('openends')||'[]')}catch{}
+$('count').textContent=library.length;
+function el(tag,parent,text,cls){
+  const e=document.createElement(tag);
+  if(text!=null)e.textContent=text;
+  if(cls)e.className=cls;
+  parent.append(e);return e;
+}
+function link(parent,text,url){
+  if(!/^https:\/\/(github\.com|doi\.org|openalex\.org)\//i.test(url))return el('span',parent,text);
+  const a=el('a',parent,text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+}
+function settings(){
+  $('defaults').textContent=fields.hours.value+' h · '+fields.hardware.value;
+  $('submit').disabled=!online||(!configured&&!fields.fallback.checked);
+}
+form.oninput=settings;
+fields.hours.oninvalid=()=>{$('options').open=true};
+let retry; function disconnected(){
+  clearTimeout(retry);retry=setTimeout(connect,5000);
+  online=false;$('status').textContent='Offline';$('status').classList.remove('on');
+  $('offline').hidden=false;settings();
+}
+const privacy=$('privacy').textContent;
+function connect(){
+  clearTimeout(retry);
+  return fetch('/api/status').then(r=>r.json()).then(({configured:c})=>{
+  clearTimeout(retry);online=true;$('offline').hidden=true;$('privacy').textContent=privacy;
+  configured=c;
+  $('status').textContent=c?'Produck configured':'Public APIs only';
+  $('status').classList.toggle('on',c);
+  if(!c)$('privacy').textContent='Enable to send lookups to OpenAlex, Crossref and GitHub, or restart with a Produck key.';
+  settings();
+  }).catch(disconnected);
+}
+addEventListener('offline',disconnected);
+addEventListener('online',connect);
+addEventListener('focus',()=>{if(!online)connect()});
+connect();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{
+  $('offline').textContent='Offline mode unavailable in this browser.';$('offline').hidden=false;
+});
+addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();$('install').hidden=false;
+  $('install').onclick=async()=>{$('install').hidden=true;await event.prompt()};
+});
+addEventListener('appinstalled',()=>{$('install').hidden=true});
+settings();
+function fill(data){
+  for(const name of ['doi','repo','idea','hours','hardware'])fields[name].value=data[name]??'';
+  settings();
+}
+for(const button of document.querySelectorAll('[data-example]'))button.onclick=()=>{
+  const bert=button.dataset.example==='bert';
+  fields.doi.value=bert?'10.18653/v1/N19-1423':'10.18653/v1/2020.emnlp-demos.6';
+  fields.repo.value=bert?'google-research/bert':'huggingface/transformers';
+  fields.doi.focus();
+};
+$('clear').onclick=()=>{form.reset();settings();$('error').textContent='';fields.doi.focus()};
+function screen(run){
+  $('home').hidden=run;$('run').hidden=!run;$('error').textContent='';
+  window.scrollTo(0,0);
+}
+function busy(on){
+  for(const id of ['save','export'])$(id).hidden=on;
+  $('library').disabled=on;$('back').disabled=on;$('cancel').hidden=!on;
+}
+function log(event){
+  events.push(event);
+  el('li',$('events'),[event.via,event.label,event.outcome,event.ms!=null?event.ms+' ms':''].filter(Boolean).join(' · '));
+  $('total').textContent=events.length+' events';
+}
+const date=s=>s?new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date unknown';
+function show(r){
+  current=r;busy(false);$('trace').open=false;
+  const root=$('report');root.replaceChildren();
+  const section=(title,cls)=>{const a=el('article',root,null,cls);el('h2',a,title);return a};
+  const item=(a,label,value,href,source)=>{
+    const row=el('div',a,null,'item');el('span',row,label);
+    const d=el('div',row);link(d,value,href);if(source)el('small',d,source);
+  };
+  el('div',root,'Investigation · '+date(r.date),'kicker');
+  el('h1',root,r.paper?.title||'Paper unresolved · '+r.doi);
+  el('p',root,[r.paper?.authors?.join(', '),r.paper?.year,r.repo].filter(Boolean).join(' · '));
+  if(!r.project||!r.paper||events.some(e=>/HTTP [45]|Network or format|Unrecognized|unavailable|No compatible/.test(e.outcome)))
+    el('p',root,'Some requests failed. Check the activity log for retries and direct lookups.');
+  const next=section('Suggested next step','next');
+  el('h3',next,r.task.title);el('p',next,r.task.detail);link(next,'Inspect on GitHub',r.task.link);
+  const jumps=el('div',root,null,'jumps');
+  const evidence=section('Reproduction evidence');
+  el('p',evidence,'The paper and repository were supplied together. Check the authors’ link, dataset split and metric before comparing results.');
+  for(const c of r.checks)item(evidence,c.label,c.value,c.link,c.source);
+  if(r.project?.pushed)item(evidence,'Last push',date(r.project.pushed),'https://github.com/'+r.repo,r.project.via);
+  if(r.forks.length){
+    const forks=section('Fork candidates');
+    r.forks.forEach(f=>item(forks,'Pushed '+date(f.date),f.name,f.url));
+  }
+  const papers=el('div',root,null,r.idea?'papers':'');
+  const works=(title,list,desc,reason)=>{
+    const a=section(title);papers.append(a);
+    el('p',a,reason||desc);
+    if(reason)return;
+    if(!list)el('p',a,'Unresolved. Review the source and lookup status in the activity log.');
+    else if(!list.works.length)el('p',a,'No qualifying records in the inspected sample.');
+    else for(const w of list.works)item(a,date(w.date),w.title,w.url,list.via);
+  };
+  if('citations' in r)works('Later citations',r.citations,r.paper?.id?'Citation only · cites:'+r.paper.id.split('/').pop()+'. A reference alone cannot confirm or challenge the result.':'A verified OpenAlex work ID is needed.',r.citationNote);
+  if(r.idea)works('Related work',r.related,'OpenAlex search for “'+r.idea+'”. Compare the method, dataset and metric. This search cannot establish novelty.');
+  const plan=section('Exploration plan · '+(r.hours||4)+' h · '+(r.hardware||'CPU'));
+  for(const [target,label] of [[evidence,'Evidence'],[papers,'Research'],[plan,'Plan'],[$('trace'),'Activity']]){
+    target.id ||= label.toLowerCase();
+    const button=el('button',jumps,label);
+    button.onclick=()=>{if(target.id==='trace')target.open=true;target.scrollIntoView();target.tabIndex=-1;target.focus({preventScroll:true})};
+  }
+  r.completed??=[];
+  r.plan.forEach((m,i)=>{
+    const label=el('label',plan,null,'step'),box=el('input',label);
+    box.type='checkbox';box.checked=!!r.completed[i];box.onchange=()=>{r.completed[i]=box.checked;$('save').textContent='Save changes'};
+    const d=el('span',label,typeof m==='string'?m:m.minutes+' min · '+m.title);
+    if(m.done)el('small',d,m.done);
+  });
+  el('small',plan,'Suggested time limits. Save to keep your checklist on this device.');
+  $('total').textContent=r.calls+' provider attempts'+(r.requests?' · '+r.requests+' total requests':'');
+  $('save').textContent=library.some(x=>x.report.date===r.date)?'Saved':'Save to library';
+}
+$('back').onclick=()=>screen(false);
+$('cancel').onclick=()=>controller?.abort();
+form.onsubmit=async e=>{
+  e.preventDefault();if(!online)return disconnected();
+  const body=Object.fromEntries(new FormData(form));body.fallback=fields.fallback.checked;
+  controller=new AbortController();events=[];current=null;
+  screen(true);busy(true);$('trace').open=true;$('events').replaceChildren();$('total').textContent='';
+  $('report').replaceChildren();el('h2',$('report'),'Checking sources…');
+  try{
+    const res=await fetch('/api/investigate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+    if(!res.ok)throw Error(await res.text());
+    let buffer='';
+    for await(const chunk of res.body.pipeThrough(new TextDecoderStream())){
+      buffer+=chunk;const lines=buffer.split('\n');buffer=lines.pop();
+      for(const line of lines){
+        const msg=JSON.parse(line);
+        if(msg.activity)log(msg.activity);
+        if(msg.error)throw Error(msg.error);
+        if(msg.result)show(msg.result);
+      }
+    }
+    if(!current)throw Error('The stream ended before a report arrived.');
+  }catch(err){
+    busy(false);$('save').hidden=$('export').hidden=true;$('report').replaceChildren();
+    if(!events.length)screen(false);
+    $('error').textContent=controller.signal.aborted?'Investigation cancelled.':err.message;
+  }
+};
+function persist(rows){
+  try{localStorage.setItem('openends',JSON.stringify(rows));library=rows;$('count').textContent=rows.length;return true}
+  catch{alert('Storage unavailable. Export your report instead.');return false}
+}
+$('save').onclick=()=>{
+  if(persist([structuredClone({report:current,events}),...library.filter(x=>x.report.date!==current.date)]))$('save').textContent='Saved';
+};
+$('export').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({report:current,events},null,2)],{type:'application/json'}));
+  a.download='OpenEnds-'+current.date.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+const dialog=document.querySelector('dialog');
+$('close').onclick=()=>dialog.close();
+$('library').onclick=function openLibrary(){
+  const list=$('saved');list.replaceChildren();
+  if(!library.length)el('p',list,'Save a report to revisit it here.');
+  for(const entry of library){
+    const row=el('div',list,null,'row'),r=entry.report;
+    el('button',row,r.repo+' · '+date(r.date)).onclick=()=>{
+      dialog.close();screen(true);fill(r);events=[];$('events').replaceChildren();entry.events.forEach(log);show(structuredClone(r));
+    };
+    el('button',row,'Delete').onclick=()=>{
+      if(confirm('Delete this saved investigation?')&&persist(library.filter(x=>x!==entry))){openLibrary();if(current?.date===r.date)$('save').textContent='Save to library'}
+    };
+  }
+  if(!dialog.open)dialog.showModal();
+};

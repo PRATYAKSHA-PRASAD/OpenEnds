@@ -1,0 +1,185 @@
+const router='https://agentic.tryproduck.com/api/v1/';
+const operations={
+  citing:['openalex','listWorks','/works'],
+  related:['openalex','listWorks','/works'],
+  paper:['openalex','getWork','/works/{id}'],
+  repo:['github','repos/get','/repos/{owner}/{repo}'],
+  releases:['github','repos/list-releases','/repos/{owner}/{repo}/releases'],
+  forks:['github','repos/list-forks','/repos/{owner}/{repo}/forks'],
+  issues:['github','issues/list-for-repo','/repos/{owner}/{repo}/issues'],
+  timeline:['github','issues/list-events-for-timeline','/repos/{owner}/{repo}/issues/{issue_number}/timeline'],
+  pulls:['github','pulls/list','/repos/{owner}/{repo}/pulls'],
+  docs:['github','repos/get-readme','/repos/{owner}/{repo}/readme']
+} as const;
+export type Operation=keyof typeof operations;
+export type Row=Record<string,any>;
+class Problem extends Error {}
+export function unwrap(value:any,op:Operation,identity:string,depth=0):any {
+  if(!value || depth>7)return;
+  if(typeof value==='string' && /^[\[{]/.test(value.trim())){
+    try{return unwrap(JSON.parse(value),op,identity,depth+1)}catch{return}
+  }
+  if(typeof value!=='object')return;
+  if(Array.isArray(value)) {
+    if(op==='timeline' && value.every(v=>typeof v?.event==='string'))return value;
+    if(op==='citing'||op==='related'){
+      const works=value.filter(v=>/^https:\/\/openalex\.org\/W\d+$/i.test(v?.id) && typeof v.title==='string'
+        && (op==='related'||v.referenced_works?.includes(identity)));
+      if(works.length)return works;
+    }
+    if(['issues','pulls','forks','releases'].includes(op)){
+      if(!value.length)return [];
+      const valid=value.filter(v=>typeof v?.html_url==='string' && (op==='forks'?v.fork===true && v.private===false && v.full_name && v.html_url==='https://github.com/'+v.full_name:
+        v.html_url.toLowerCase().startsWith('https://github.com/'+identity.toLowerCase()+'/') && (op==='releases'?v.tag_name:v.number)));
+      if(valid.length===value.length)return valid;
+    }
+    for(const v of value){const found=unwrap(v,op,identity,depth+1);if(found)return found}
+    return;
+  }
+  if(op==='paper' && typeof value.doi==='string' && value.doi.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'')===identity.toLowerCase() && (value.title||value.display_name))return value;
+  if(op==='repo' && value.private===false && value.full_name?.toLowerCase()===identity.toLowerCase())return value;
+  if(op==='docs' && value.type==='file' && value.html_url?.toLowerCase().startsWith('https://github.com/'+identity.toLowerCase()+'/'))return value;
+  if((op==='citing'||op==='related') && value.results?.length===0 && value.meta?.count===0)return [];
+  for(const k of ['body','data','result','response','json','payload','content','text','items','results','output']){
+    if(Array.isArray(value[k]) && !value[k].length && !['body','data','result','items','results'].includes(k))continue;
+    const found=unwrap(value[k],op,identity,depth+1);
+    if(found!==undefined)return found;
+  }
+}
+
+export function createRouter(key:string, fallback:boolean, emit:(e:Row)=>void, signal:AbortSignal){
+  let calls=0,requests=0;
+  async function request(url:string, label:string, body?:Row, retry=true):Promise<any>{
+    if(signal.aborted || requests>=40)throw new Problem('Request budget reached or cancelled');
+    requests++;
+    const start=Date.now(), via=url.startsWith(router);
+    const send=(outcome:string)=>emit({label,via:via?'Produck':new URL(url).hostname,outcome,ms:Date.now()-start,calls});
+    try{
+      const response=await fetch(url,{method:body?'POST':'GET',redirect:'error',
+        headers:{Accept:'application/json','User-Agent':'OpenEnds/0.1',...(via?{Authorization:'Bearer '+key,'Content-Type':'application/json'}:{})},
+        signal:AbortSignal.any([signal,AbortSignal.timeout(14000)]),body:body?JSON.stringify(body):undefined});
+      if(!response.ok){
+        if(via && retry && !url.endsWith('/call') && [502,503,504].includes(response.status)){
+          send('HTTP '+response.status+' · retry');await new Promise(resolve=>setTimeout(resolve,1200));
+          return request(url,label,body,false);
+        }
+        let hint='';
+        if(via){
+          const err=await response.json().catch(()=>({})) as Row;
+          const code=err.error?.code??err.code??err.error;
+          if(typeof code==='string' && /^[a-z_ -]{3,55}$/i.test(code))hint=' · '+code;
+          const words=JSON.stringify(err).toLowerCase();
+          for(const term of ['unrecognized','missing required','unsupported']){
+            if(words.includes(term))hint+=' · '+term;
+          }
+        }
+        throw new Problem('HTTP '+response.status+hint)
+      }
+      const data=await response.json();
+      send('HTTP '+response.status);return data;
+    }catch(e){
+      const message=e instanceof Problem?e.message:signal.aborted?'Stopped':'Network or format error';
+      send(message);throw new Problem(message);
+    }
+  }
+  const note=(label:string,outcome:string)=>emit({label,outcome,calls,via:'OpenEnds'});
+  function spend(){if(calls>=12 || signal.aborted)throw new Problem('Call limit or cancelled');calls++}
+  // Citing and related searches share a schema, but execute different queries.
+  const routes=new Map<string,Promise<Row>>();
+  async function discover(op:Operation):Promise<Row>{
+    const [provider,query,path]=operations[op];
+    for(const q of [query,path]){
+      const found=await request(router+'search','Discover '+provider+' · '+q,{provider,query:q});
+      const route=found.candidates?.find((r:Row)=>r.path===path && r.method==='GET' && (r.providerId??provider)===provider);
+      if(!route?.routeId)continue;
+      const schema=await request(router+'routes/'+encodeURIComponent(route.routeId),'Inspect '+path);
+      if(schema.path!==path || schema.method!=='GET' || schema.providerId!==provider || schema.deprecated===true)throw new Problem('Schema mismatch');
+      if(provider==='github'){
+        const auth=JSON.stringify([schema.auth_policy,schema.auth_status]).toLowerCase();
+        const flags=auth.match(/\b(?:public|optional|required|anonymous|authenticated|unauthenticated|unconnected|missing|connected|available|none|oauth2?|bearer|api_key|not_connected|configured|unavailable|user_required|platform|managed|provider_required|blocked|ready|allowed|denied|unsupported|no_auth|user|shared)\b/g);
+        const policy=[...new Set(flags??[])].join(', ')||'Unspecified';
+        note('Access · '+op,policy);
+
+      }
+      return {route,schema};
+    }
+    throw new Problem('No compatible GET route');
+  }
+  async function routed(op:Operation,params:Row,queryParams:Row){
+      const [provider,,path]=operations[op];
+      if(!routes.has(path))routes.set(path,discover(op));
+      const {route,schema}=await routes.get(path)!;
+      const fields=Object.keys(params);
+      if(fields.some(k=>!path.includes('{'+k+'}')))throw new Problem('Unexpected parameter');
+      const parameters=schema.schema?.parameters;
+      if(!Array.isArray(parameters) || fields.some(name=>!parameters.some((arg:Row)=>arg.in==='path' && arg.name===name)))throw new Problem('Parameter schema unavailable');
+      queryParams={...queryParams};
+      const page=parameters.find((p:Row)=>p.in==='query' && p.name==='per_page');
+      if(queryParams.per_page && !page){
+        delete queryParams.per_page;
+        note(op,'Using provider default page size');
+      }else if(queryParams.per_page && Number.isInteger(page.schema?.maximum) && page.schema.maximum>0){
+        queryParams.per_page=Math.min(100,page.schema.maximum);
+      }
+      for(const name of Object.keys(queryParams)){
+        if(!parameters.some((arg:Row)=>arg.in==='query' && arg.name===name))throw new Problem('Query field unavailable');
+      }
+      const required=parameters.filter((p:Row)=>p.required);
+      for(const arg of required){
+        if(arg.in==='query' && Object.hasOwn(queryParams,arg.name))continue;
+        if(arg.in==='path' && fields.includes(arg.name))continue;
+        if(arg.in==='query' && /^api_?key$/i.test(arg.name)){
+          note('Provider credential declared','Requesting Produck authentication');continue;
+        }
+        throw new Problem('Additional required parameter · '+String(arg.name).slice(0,40));
+      }
+      spend();
+      const result=await request(router+'call','Read '+provider+' · '+op,{route_id:route.routeId,path_params:params,...(Object.keys(queryParams).length?{query:queryParams}:{})});
+      const status=result?.status_code??result?.statusCode??result?.status;
+      if(Number(status)>=400)throw new Problem('Upstream HTTP '+Number(status));
+      return result;
+  }
+  async function read(op:Operation,identity:string){
+    const [provider,,path]=operations[op];
+    const [owner,repo,number]=identity.split('/');
+    if(op==='timeline'&&!/^[1-9][0-9]{0,9}$/.test(number??''))return null;
+    const search=op==='citing'||op==='related';
+    const queryParams:Row=op==='citing'?{filter:'cites:'+identity.split('/').pop()}:op==='related'?{search:identity}:['pulls','timeline','issues','forks'].includes(op)?{per_page:100}:{};
+    const params=op==='timeline'?{owner,repo,issue_number:Number(number)}:search?{}:op==='paper'?{id:'doi:'+identity}:{owner,repo};
+    if(key){
+      try{
+        const data=unwrap(await routed(op,params,queryParams),op,identity);
+        if(data===undefined)throw new Problem('Unrecognized or unmatched record');
+        note(op,'Validated via Produck');return {via:'Produck · '+provider,data};
+      }catch(e){
+        note('Produck · '+op,e instanceof Problem?e.message:'Unresolved');
+        if(e instanceof Problem && e.message.startsWith('HTTP 401') && provider==='github')
+          note('GitHub · '+op,fallback?'Access denied · trying public GitHub':'Access denied · check Produck access or opt into direct GitHub');
+      }
+    }
+    if(!fallback || signal.aborted || calls>=12)return null;
+    try{
+      spend();
+      if(search){
+        const data=unwrap(await request('https://api.openalex.org/works?'+new URLSearchParams(queryParams),'Direct OpenAlex · '+op),op,identity);
+        if(!data)throw new Problem('Unmatched works');
+        return {via:'Direct · OpenAlex',data};
+      }
+      if(op==='paper'){
+        try{
+          const work=unwrap(await request('https://api.openalex.org/works/doi:'+encodeURI(identity),'Direct OpenAlex · DOI'),op,identity);
+          if(work)return {via:'Direct · OpenAlex',data:work};
+        }catch{note('Paper','Trying Crossref')}
+        spend();
+        const {message:m}=await request('https://api.crossref.org/works/'+encodeURIComponent(identity),'Direct DOI lookup');
+        if(m?.DOI?.toLowerCase()!==identity.toLowerCase() || !m.title?.[0])throw new Problem('DOI mismatch');
+        return {via:'Direct · Crossref',data:{title:m.title[0],doi:m.DOI,publication_year:m.published?.['date-parts']?.[0]?.[0],authors:m.author?.slice(0,6).map((a:Row)=>[a.given,a.family].filter(Boolean).join(' '))}};
+      }
+      const url='https://api.github.com'+path.replace('{owner}',owner).replace('{repo}',repo).replace('{issue_number}',number)+(['pulls','timeline','issues','forks'].includes(op)?'?per_page=100':'');
+      const data=unwrap(await request(url,'Direct GitHub · '+op),op,identity);
+      if(data===undefined)throw new Problem('Unmatched response');
+      return {via:'Direct · GitHub',data};
+    }catch(e){note(op,e instanceof Problem?e.message:'Unresolved');return null}
+  }
+  return {read,note,count:()=>calls,requests:()=>requests};
+}

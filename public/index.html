@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#224eba">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>OpenEnds · Research workspace</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header><nav><a href="/" class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.6"><path d="M32 14A14 14 0 1 0 32 26"/><path d="M26 15A8 8 0 1 0 26 25"/></g><circle cx="33" cy="20" r="3.2" fill="currentColor"/></svg>OpenEnds</a>
+<span id="status">Connecting…</span><button hidden id="install">Install</button><button id="library">Library <b id="count">0</b></button></nav></header>
+<main><p id="offline" hidden role="status">Offline · Open Library to review saved reports. Reconnect to investigate.</p>
+<div id="home">
+<section class="hero">
+<div class="kicker">Research workspace</div>
+<h1>Every end comes<br>with a <em>Beginning</em></h1>
+<p>Trace a paper to its code, check what you can reproduce<br class="wide"> and find your next contribution.</p>
+<svg viewBox="0 0 440 285" class="art" aria-hidden="true">
+<defs><pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#b9c5d8"/></pattern></defs>
+<rect width="440" height="285" fill="url(#dots)"/>
+<g transform="translate(220 142) rotate(-24)" stroke="#2453b9" fill="none">
+<ellipse rx="198" ry="73"/><ellipse rx="179" ry="68" transform="rotate(14)"/><ellipse rx="156" ry="64" transform="rotate(29)"/><ellipse rx="137" ry="58" transform="rotate(45)"/><ellipse rx="119" ry="54" transform="rotate(61)"/><ellipse rx="110" ry="49" transform="rotate(78)"/><ellipse rx="100" ry="47" transform="rotate(97)"/><ellipse rx="96" ry="45" transform="rotate(116)"/>
+<circle cx="-198" r="7" fill="#2453b9"/><circle cx="198" r="8" fill="#fff"/><circle cy="73" r="5" fill="#2453b9"/><circle cx="0" r="14" fill="#f27847" stroke="none"/></g></svg>
+</section>
+<form id="form">
+<div class="row"><h2>New investigation</h2><button type="button" id="clear">Reset</button></div>
+<div class="grid"><label>Paper DOI<input name="doi" required maxlength="240" placeholder="10.18653/v1/N19-1423"></label>
+<label>GitHub repository<input name="repo" required maxlength="175" placeholder="owner/repository or GitHub URL"></label></div>
+<details id="options"><summary>Research question &amp; resources <small id="defaults">4 hours · CPU</small></summary>
+<div class="grid"><label>Public search terms (optional)<input name="idea" maxlength="150" placeholder="e.g. multilingual BERT evaluation"></label><div class="grid"><label>Hours<input name="hours" type="number" min="1" max="48" value="4" required></label><label>Hardware<select name="hardware"><option>CPU</option><option>GPU</option></select></label></div></div>
+</details>
+<div class="row actions"><div><label class="toggle"><input name="fallback" type="checkbox"> Allow direct public API lookups</label><small id="privacy">Searches go to Produck. Optional fallback uses OpenAlex, Crossref and GitHub.</small></div>
+<button class="primary" id="submit">Investigate <span>→</span></button></div>
+</form>
+<div class="examples"><small>Try an example</small><button data-example="bert">BERT <span>· Archived</span></button><button data-example="hf">Transformers <span>· Issues</span></button></div>
+</div>
+<p id="error" role="alert"></p>
+<div id="run" hidden>
+<div class="row tools"><button id="back">← Edit inputs</button><div><button id="save" hidden>Save to library</button> <button id="export" hidden>Export JSON ↓</button><button id="cancel">Cancel</button></div></div>
+<div id="report" aria-live="polite"></div>
+<details id="trace"><summary>Activity log <small id="total"></small></summary><ol id="events"></ol></details>
+</div>
+<footer>OpenEnds <span>Where research ends, discovery begins.</span></footer>
+</main>
+<dialog><div class="row"><h2>Library</h2><button id="close">Close ×</button></div><p>Snapshots are stored only in this browser.</p><div id="saved"></div></dialog>
+</body></html>

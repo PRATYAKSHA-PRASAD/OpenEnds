@@ -1,0 +1,145 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseInput,investigate,chooseTask,reviewDiscussion} from '../lib/investigate.mts';
+import {createRouter,unwrap,type Row} from '../lib/router.mts';
+
+const input=parseInput({doi:'https://doi.org/10.1234/abc',repo:'https://github.com/org/test.git',hours:6,hardware:'GPU',idea:'text classification'});
+test('normalize URLs and reject bad identifiers and resource limits',()=>{
+  assert.equal(input.repo,'org/test');assert.equal(input.doi,'10.1234/abc');
+  for(const patch of [{repo:'org/..'},{doi:'bad'},{hours:0},{repo:'other.com/name/repo'},{idea:'a'.repeat(151)}])
+    assert.throws(()=>parseInput({...input,...patch}));
+});
+test('match only requested public identities and verified references',()=>{
+  assert.equal(unwrap({private:true,full_name:input.repo},'repo',input.repo),undefined);
+  assert.equal(unwrap({doi:'10.1234/other',title:'Hi'},'paper',input.doi),undefined);
+  const work={title:'Later',id:'https://openalex.org/W2',referenced_works:['https://openalex.org/W1']};
+  assert.deepEqual(unwrap({results:[work]},'citing',work.referenced_works[0]),[work]);
+  assert.equal(unwrap({results:[work]},'citing','https://openalex.org/W3'),undefined);
+});
+test('assigned, overlapping and locked issues are excluded',()=>{
+  const i={title:'Update evaluation scripts',state:'open',number:7};
+  for(const p of [{body:'Closes #7'},{title:i.title}])assert.equal(chooseTask([i],[p]),undefined);
+  assert.equal(chooseTask([{...i,locked:true},{...i,assignees:[{}]},{...i,pull_request:{}}],[]),undefined);
+  assert.equal(chooseTask([i],[]),i);
+});
+function fixture(records:Row){
+  const calls:string[]=[];
+  const router={read:async(op:string)=>{calls.push(op);return records[op]?{via:'fixture',data:records[op]}:null},count:()=>calls.length,requests:()=>calls.length,note:()=>{}};
+  return {router,calls};
+}
+test('archive changes route and preserves original without endorsing fork',async()=>{
+  const {router,calls}=fixture({repo:{archived:true,full_name:input.repo},forks:[{archived:false,pushed_at:'2026-01-01',full_name:'new/test'}]});
+  const r=await investigate(input,router);
+  assert.ok(calls.includes('forks')&&!calls.includes('issues')&&!calls.includes('citing'));
+  assert.equal(r.repo,input.repo);assert.match(r.task.title,/Compare new/);
+  assert.equal(r.paper,null);assert.equal(r.plan.reduce((n:number,m:Row)=>n+m.minutes,0),360);
+});
+test('missing PR evidence blocks issue selection and dated works are deduplicated',async()=>{
+  const later={title:'A',publication_date:'2025-02-01',id:'W2'};
+  const {router,calls}=fixture({repo:{archived:false},paper:{id:'https://openalex.org/W1',publication_date:'2024-01-01'},citing:[later,later,{...later,id:'W3',publication_date:'2023-01-01'}],issues:[{state:'open',number:2,title:'docs'}]});
+  const r=await investigate(input,router);
+  assert.ok(!calls.includes('forks')&&calls.includes('pulls'));
+  assert.match(r.task.title,/Audit/);assert.equal(r.citations.works.length,1);
+});
+test('no implicit fallback or credential in activity on failure',async t=>{
+  const events:Row[]=[];
+  t.mock.method(globalThis,'fetch',async()=>Response.json({error:'fixture_secret_123'},{status:401}));
+  const router=createRouter('fixture_secret_123',false,e=>events.push(e),new AbortController().signal);
+  assert.equal(await router.read('repo',input.repo),null);
+  assert.equal(router.requests(),1);assert.equal(router.count(),0);
+  assert.ok(!JSON.stringify(events).includes('fixture_secret'));
+});
+test('reject missing route parameters before calling a provider',async t=>{
+  const route={providerId:'github',method:'GET',path:'/repos/{owner}/{repo}',routeId:'1'};
+  t.mock.method(globalThis,'fetch',async(url:string)=>Response.json(url.endsWith('/search')?{candidates:[route]}:route));
+  const router=createRouter('fixture',false,()=>{},new AbortController().signal);
+  assert.equal(await router.read('repo',input.repo),null);assert.equal(router.count(),0);
+});
+
+test('managed GitHub denial stays unresolved unless direct access is explicit',async t=>{
+  const route={providerId:'github',method:'GET',path:'/repos/{owner}/{repo}/forks',routeId:'forks',auth_policy:'managed',
+    schema:{parameters:['owner','repo'].map(name=>({in:'path',name,required:true}))}};
+  let direct=0;
+  t.mock.method(globalThis,'fetch',async(url:string,options:RequestInit)=>{
+    if(url.startsWith('https://api.github.com/')){
+      assert.equal(new Headers(options.headers).has('authorization'),false);
+      direct++;
+      return Response.json([]);
+    }
+    if(url.endsWith('/call'))return Response.json({error:'unauthenticated_access'},{status:401});
+    return Response.json(url.endsWith('/search')?{candidates:[route]}:route);
+  });
+  for(const allow of [false,true]){
+    const events:Row[]=[];
+    const router=createRouter('fixture',allow,e=>events.push(e),new AbortController().signal);
+    const result=await router.read('forks','org/test');
+    assert.equal(result?.via,allow?'Direct · GitHub':undefined);
+    assert.equal(direct,Number(allow));
+    assert.ok(events.some(e=>e.outcome==='managed'));
+    assert.ok(events.some(e=>e.outcome.includes('401')));
+  }
+});
+
+test('discussion gates catch deferred work, claims, linked PRs and incomplete pages',()=>{
+  const comment=(body:string)=>({event:'commented',body});
+  assert.equal(reviewDiscussion([comment("Let's wait for the shared fix.")],1),'Work deferred');
+  assert.equal(reviewDiscussion([comment('Could you assign it to me?')],1),'Possible claim');
+  assert.equal(reviewDiscussion([{event:'cross-referenced',source:{issue:{pull_request:{}}}}],0),'Linked work');
+  assert.equal(reviewDiscussion([],2),'Needs review');
+  assert.equal(reviewDiscussion(Array(100).fill(comment('OK')),100),'Needs review');
+  assert.equal(reviewDiscussion([],0),'No overlap detected in sample');
+});
+test('skip a deferred issue and inspect the next candidate',async()=>{
+  const issues=[2,1].map(number=>({state:'open',number,title:'Improve docs',comments:1,html_url:'https://github.com/org/test/issues/'+number}));
+  const {router}=fixture({repo:{archived:false},issues,pulls:[]});
+  const read=router.read;
+  const r=await investigate(input,{...router,read:async(op,id)=>op==='timeline'?{via:'fixture',data:[{event:'commented',body:id.endsWith('/2')?'Hold off':'Thanks'}]}:read(op)});
+  assert.match(r.task.title,/^#1 /);
+  assert.ok(r.checks.some((c:Row)=>c.value==='Work deferred'));
+});
+test('an unreadable comment cannot clear an issue for work',()=>{
+  assert.equal(reviewDiscussion([{event:'commented',body:null}],1),'Needs review');
+  assert.equal(reviewDiscussion([{event:'commented',body:'  '}],1),'Needs review');
+});
+test('missing publication dates leave chronology unresolved but retain topic matches',async()=>{
+  const {router,calls}=fixture({paper:{title:'Undated',id:'https://openalex.org/W1'},related:[{id:'W2',title:'A'}]});
+  const r=await investigate(input,router);
+  assert.equal(r.citations,null);
+  assert.match(r.citationNote,/publication date/);
+  assert.ok(!calls.includes('citing'));
+  assert.equal(r.related.works.length,1);
+});
+test('an empty metadata field is not evidence of an empty timeline',()=>{
+  assert.equal(unwrap({content:[],output:[]},'timeline','org/test/1'),undefined);
+  assert.deepEqual(unwrap({body:[]},'timeline','org/test/1'),[]);
+});
+
+test('list sampling uses direct page size 100 and respects Produck limits',async t=>{
+  const sizes:number[]=[];
+  let cap:number|undefined=75;
+  const route={routeId:'f',path:'/repos/{owner}/{repo}/forks',method:'GET',providerId:'github'};
+  t.mock.method(globalThis,'fetch',async(url:string,options:RequestInit)=>{
+    if(url.startsWith('https://api.github.com/')){
+      sizes.push(Number(new URL(url).searchParams.get('per_page')));
+      return Response.json([]);
+    }
+    if(url.endsWith('/search'))return Response.json({candidates:[route]});
+    if(url.endsWith('/call')){
+      sizes.push(JSON.parse(String(options.body)).query?.per_page??0);
+      return Response.json({body:[]});
+    }
+    return Response.json({...route,schema:{parameters:[{name:'owner',in:'path'},{name:'repo',in:'path'},
+      ...(cap?[{name:'per_page',in:'query',schema:{maximum:cap}}]:[])]}});
+  });
+  for(const op of ['issues','pulls','forks'] as const)
+    await createRouter('',true,()=>{},new AbortController().signal).read(op,input.repo);
+  for(cap of [75,150,undefined])
+    await createRouter('fixture',false,()=>{},new AbortController().signal).read('forks',input.repo);
+  assert.deepEqual(sizes,[100,100,100,75,100,0]);
+});
+test('separate feed size from open issues and fork shortlist size',async()=>{
+  const active=await investigate(input,fixture({repo:{archived:false},issues:[{state:'open'},{pull_request:{}}],pulls:[]}).router);
+  assert.equal(active.checks.find((c:Row)=>c.label==='Open issues sampled').value,'1');
+  const archived=await investigate(input,fixture({repo:{archived:true},forks:[]}).router);
+  assert.equal(archived.checks.find((c:Row)=>c.label==='Forks sampled').value,'0 returned · 0 shortlisted');
+});

@@ -1,0 +1,7 @@
+.env*
+!.env.example
+node_modules/
+.next/
+probe-result.json
+openalex-result.json
+work/
