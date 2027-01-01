@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f5ee" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<title>OpenEnds · Research workspace</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./threads.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="./" class="brand"
+          ><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+            <g fill="none" stroke-width="3.4" stroke-linecap="round">
+              <path stroke="#24231f" d="M30 10A14 14 0 1 0 34 24" />
+              <path stroke="#c45119" d="M4 26C14 30 22 8 37 11" />
+            </g></svg
+          >OpenEnds</a
+        >
+        <span id="status">Recorded demo</span><button hidden id="install">Install</button
+        ><button id="library" aria-haspopup="dialog">Library <b id="count">0</b></button>
+      </nav>
+    </header>
+    <main>
+      <p id="offline" hidden role="status">
+        Offline · Open Library to review saved reports. Reconnect to investigate.
+      </p>
+      <div id="home">
+        <section class="hero">
+          <div class="kicker">Research workspace</div>
+          <h1>Every End comes<br />with a <em>Beginning</em></h1>
+          <p>
+            Trace a paper to its code, check what you can reproduce<br class="wide" />
+            and find your next contribution.
+          </p>
+          <svg viewBox="0 0 440 285" class="art" aria-hidden="true">
+            <g fill="none" stroke-linecap="round" stroke-width="3">
+              <path stroke="#24231f" d="M262 62A92 92 0 1 0 290 180" />
+              <path stroke="#24231f" d="M30 215C110 240 150 60 262 62S350 120 410 96" />
+              <path
+                stroke="#c45119"
+                stroke-dasharray="10 10"
+                d="M196 148C260 170 300 230 405 214"
+              />
+              <path stroke="#c45119" stroke-dasharray="2 10" d="M196 148C270 118 330 170 420 158" />
+              <circle cx="30" cy="215" r="8" fill="#24231f" stroke="none" />
+              <circle cx="196" cy="148" r="9" fill="#24231f" stroke="none" />
+              <circle cx="416" cy="96" r="8" stroke="#24231f" />
+              <circle cx="414" cy="214" r="9" stroke="#c45119" />
+              <circle cx="429" cy="158" r="9" stroke="#c45119" />
+            </g>
+          </svg>
+        </section>
+        <form hidden id="form">
+          <div class="row">
+            <h2>New investigation</h2>
+            <button type="button" id="clear">Reset</button>
+          </div>
+          <div class="grid">
+            <label
+              >DOI or arXiv link<input
+                name="doi"
+                required
+                maxlength="240"
+                placeholder="10.18653/v1/N19-1423"
+            /></label>
+            <label
+              >GitHub repository<input
+                name="repo"
+                maxlength="175"
+                placeholder="Leave blank for suggestions"
+            /></label>
+          </div>
+          <div id="suggestions" role="status"></div>
+          <label class="target"
+            >Target result <small>Optional · adds a repository file review</small>
+            <input
+              name="target"
+              maxlength="180"
+              placeholder="Table number, dataset, metric and reported score"
+            />
+            <small id="targetNote" hidden
+              >Checks up to six public files. Limit of 22 provider attempts. The target stays
+              local.</small
+            >
+          </label>
+          <details id="options">
+            <summary>
+              Research question &amp; resources <small id="defaults">4 hours · CPU</small>
+            </summary>
+            <div class="grid">
+              <label
+                >Public search terms (optional)<input
+                  name="idea"
+                  maxlength="150"
+                  placeholder="e.g. multilingual BERT evaluation"
+              /></label>
+              <div class="grid">
+                <label
+                  >Hours<input
+                    name="hours"
+                    type="number"
+                    min="1"
+                    max="48"
+                    value="4"
+                    required /></label
+                ><label
+                  >Hardware<select name="hardware">
+                    <option>CPU</option>
+                    <option>GPU</option>
+                  </select></label
+                >
+              </div>
+            </div>
+            <label
+              >Contribution focus<select name="skill">
+                <option value="any">Any skill</option>
+                <option value="documentation">Documentation</option>
+                <option value="testing">Testing</option>
+                <option value="python">Python</option>
+                <option value="modeling">Modeling</option>
+              </select></label
+            >
+          </details>
+          <div class="row actions">
+            <div>
+              <label class="toggle"
+                ><input name="fallback" type="checkbox" /> Allow direct public API lookups</label
+              ><small id="privacy"
+                >Searches go to Produck. Optional fallback uses OpenAlex, Crossref and
+                GitHub.</small
+              >
+            </div>
+            <button class="primary" id="submit">Investigate <span>→</span></button>
+          </div>
+        </form>
+        <section class="demo">
+<h2>Choose a recorded investigation</h2>
+<p>Explore the evidence, add your own notes and export a report. Your changes stay in this browser.</p>
+<div class="cases">
+<button data-record="0"><small>01 / Archived repository</small><strong>BERT ↗</strong>Would you start with a fork or the original?</button>
+<button data-record="1"><small>02 / Active repository</small><strong>Transformers ↗</strong>Is the issue still available to work on?</button>
+<button data-record="2"><small>03 / Missing paper</small><strong>Unresolved DOI ↗</strong>What can you learn when a lookup fails?</button>
+</div>
+<p>For new investigations, <a href="https://github.com/PRATYAKSHA-PRASAD/OpenEnds/tree/loose-threads" rel="noopener noreferrer" target="_blank">run OpenEnds locally</a>.</p></section>
+      </div>
+      <p id="error" role="alert"></p>
+      <div id="run" hidden>
+        <div class="row tools">
+          <button id="back">← Examples</button>
+          <div>
+            <button id="save" hidden>Save to library</button>
+            <button id="markdown" hidden>Markdown</button
+            ><button id="pdf" hidden>Print / PDF</button><button id="export" hidden>JSON</button
+            ><button id="cancel">Cancel</button>
+          </div>
+        </div>
+        <div id="report" aria-live="polite"></div>
+        <details id="trace">
+          <summary>Activity log <small id="total"></small></summary>
+          <ol id="events"></ol>
+        </details>
+      </div>
+      <footer>OpenEnds <span>Where research ends, discovery begins.</span></footer>
+    </main>
+    <dialog aria-labelledby="libraryTitle">
+      <div class="row">
+        <h2 id="libraryTitle">Library</h2>
+        <button id="close">Close ×</button>
+      </div>
+      <p>Snapshots are stored only in this browser.</p>
+      <div id="saved"></div>
+      <section class="samples">
+        <h3>Recorded examples</h3>
+        <p>
+          Explore past results without a key or a live lookup. Save a copy to track your progress.
+        </p>
+        <div id="samples" aria-live="polite"></div>
+      </section>
+    </dialog>
+    <dialog id="drawer" aria-labelledby="drawerTitle">
+      <form method="dialog" class="drawer-close">
+        <button aria-label="Close evidence drawer">Close ×</button>
+      </form>
+      <div id="drawerBody"></div>
+    </dialog>
+  </body>
+</html>
