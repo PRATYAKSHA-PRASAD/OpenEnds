@@ -1,8 +1,19 @@
+import { rollingLimit } from './lib/limits.mts';
 import { suggest } from './lib/discovery.mts';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRouter, githubAccess } from './lib/router.mts';
 import { parseInput, investigate } from './lib/investigate.mts';
+const demoHost = process.env.OPENENDS_DEMO_HOST?.trim();
+if (
+  demoHost &&
+  (!/^[a-z0-9.-]+(:[0-9]+)?$/i.test(demoHost) ||
+    process.env.PRODUCK_API_KEY ||
+    process.env.OPENENDS_GITHUB_TOKEN)
+)
+  throw Error('Demo requires a hostname without a scheme and no provider credentials.');
+const investigateLimit = rollingLimit(6, 60000),
+  searchLimit = rollingLimit(20, 60000);
 const key = process.env.PRODUCK_API_KEY?.trim() || '';
 const githubToken = process.env.OPENENDS_GITHUB_TOKEN?.trim() || '';
 const github = githubAccess(githubToken);
@@ -31,7 +42,11 @@ createServer(async (req, res) => {
     res.writeHead(code, { 'Content-Type': 'text/plain' });
     res.end(message);
   };
-  if (!['127.0.0.1:' + port, 'localhost:' + port].includes(req.headers.host ?? ''))
+  if (
+    !(demoHost ? [demoHost] : ['127.0.0.1:' + port, 'localhost:' + port]).includes(
+      req.headers.host ?? '',
+    )
+  )
     return fail(403, 'Invalid host');
   if (req.method === 'GET' && Object.hasOwn(files, path)) {
     try {
@@ -54,9 +69,10 @@ createServer(async (req, res) => {
   }
   if (path === '/api/status') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ configured: !!key }));
+    res.end(JSON.stringify({ configured: !!key, demo: !!demoHost }));
     return;
   }
+  if (demoHost) return fail(403, 'Recorded examples only');
   if (!['/api/investigate', '/api/suggest'].includes(path) || req.method !== 'POST')
     return fail(404, 'Missing endpoint');
   if (
@@ -64,6 +80,11 @@ createServer(async (req, res) => {
     req.headers['content-type'] !== 'application/json'
   )
     return fail(403, 'Local requests only');
+  const retry = (path === '/api/suggest' ? searchLimit : investigateLimit)();
+  if (retry) {
+    res.setHeader('Retry-After', String(retry));
+    return fail(429, 'Request limit reached. Retry in ' + retry + ' seconds.');
+  }
   let input;
   try {
     let body = '';
@@ -123,9 +144,9 @@ createServer(async (req, res) => {
     busy = false;
     res.end();
   }
-}).listen(port, '127.0.0.1', () =>
+}).listen(port, demoHost ? '0.0.0.0' : '127.0.0.1', () =>
   console.log(
-    'OpenEnds http://127.0.0.1:' + port,
+    demoHost ? 'OpenEnds recorded demo' : 'OpenEnds http://127.0.0.1:' + port,
     key ? '· Produck configured' : '· public access only',
   ),
 );

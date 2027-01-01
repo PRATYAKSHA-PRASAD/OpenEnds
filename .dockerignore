@@ -1,0 +1,7 @@
+*
+!public/
+!lib/
+!server.mts
+!submission/
+submission/*
+!submission/evidence.json

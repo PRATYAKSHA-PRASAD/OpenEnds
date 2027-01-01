@@ -55,8 +55,18 @@ function connect() {
   clearTimeout(retry);
   return fetch('/api/status')
     .then((r) => r.json())
-    .then(({ configured: c }) => {
+    .then(({ configured: c, demo }) => {
       clearTimeout(retry);
+      if (demo) {
+        online = false;
+        $('offline').hidden = true;
+        $('status').textContent = 'Recorded demo';
+        $('privacy').textContent =
+          'Open Library for recorded examples. Live requests are disabled.';
+        $('submit').disabled = true;
+        if (!current && !document.querySelector('dialog[open]')) $('library').click();
+        return;
+      }
       online = true;
       $('offline').hidden = true;
       $('privacy').textContent = privacy;

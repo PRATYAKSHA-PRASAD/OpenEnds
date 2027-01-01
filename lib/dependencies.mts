@@ -2,6 +2,7 @@ type Entry = { line: number; name: string; pinned: boolean };
 const version = /^\d+(?:\.\d+)+(?:[a-z]+\d+)?(?:\+[\w.-]+)?$/i;
 export function dependencies(path: string, lines: string[]) {
   const rows: Entry[] = [];
+  let pipIndent = -1;
   let section = '',
     array = false;
   const file = path.split('/').pop()!.toLowerCase();
@@ -27,8 +28,20 @@ export function dependencies(path: string, lines: string[]) {
     } else if (file.endsWith('.txt')) {
       spec(text, i);
     } else if (/\.ya?ml$/.test(file)) {
-      if (/^[^\s-]/.test(raw)) section = /^dependencies\s*:/.test(text) ? 'conda' : '';
+      if (/^[^\s-]/.test(raw)) {
+        section = /^dependencies\s*:/.test(text) ? 'conda' : '';
+        if (section && /^dependencies\s*:\s*\[/.test(text)) {
+          const items = text.slice(text.indexOf('[') + 1, -1);
+          if (text.endsWith(']') && !/[{}]/.test(items))
+            for (const item of items.split(/,(?=(?:[^"']*["'][^"']*["'])*[^"']*$)/))
+              spec(item.trim().replace(/^['"]|['"]$/g, ''), i, true);
+          else rows.push({ line: i, name: 'unresolved list', pinned: false });
+        }
+      }
+      const indent = raw.search(/\S/);
+      if (section === 'pip' && indent <= pipIndent) section = 'conda';
       if (section && /^-\s+pip\s*:/.test(text)) {
+        pipIndent = indent;
         section = 'pip';
         continue;
       }
@@ -58,7 +71,11 @@ export function dependencies(path: string, lines: string[]) {
           rows.push({
             line: i,
             name: m[1],
-            pinned: version.test(m[2].match(/^["'](?:==)?([\w.+-]+)["']$/)?.[1] || ''),
+            pinned: version.test(
+              m[2]
+                .replace(/^\{\s*version\s*=\s*(["'][^"']+["'])\s*(?:,.*)?\}$/, '$1')
+                .match(/^["'](?:==)?([\w.+-]+)["']$/)?.[1] || '',
+            ),
           });
       }
     }

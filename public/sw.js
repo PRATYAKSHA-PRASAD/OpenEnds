@@ -1,4 +1,4 @@
-const version = 'openends-shell-v6';
+const version = 'openends-shell-v7';
 const assets = [
   '/',
   '/examples.json',

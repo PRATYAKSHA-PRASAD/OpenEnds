@@ -44,3 +44,29 @@ test('a mutable Docker tag is insufficient', () =>
     [0, false],
     [1, true],
   ]));
+
+test('Conda indentation ends pip and inline lists retain constraints', () => {
+  assert.deepEqual(
+    parse('environment.yml', 'dependencies:\n - pip:\n   - x==1.0\n - python=3.11.2'),
+    [
+      [2, true],
+      [3, true],
+    ],
+  );
+  assert.deepEqual(parse('environment.yml', 'dependencies: [python=3.12, foo>=2]'), [
+    [0, true],
+    [0, false],
+  ]);
+});
+test('Poetry inline version tables distinguish ranges', () => {
+  assert.deepEqual(
+    parse(
+      'pyproject.toml',
+      '[tool.poetry.dependencies]\na = {version="1.2", optional=true}\nb={version="^2.0"}',
+    ),
+    [
+      [1, true],
+      [2, false],
+    ],
+  );
+});
