@@ -214,6 +214,162 @@ function comparison(parent, r) {
     }
   }
 }
+function renderNextStep(r, section) {
+  const next = section('Repository next step', 'next');
+  el('h3', next, r.task.title);
+  el('p', next, r.task.detail);
+  link(next, 'Inspect on GitHub', r.task.link);
+  if (r.fit) {
+    const reason =
+      r.fit.skill === 'any'
+        ? ''
+        : (r.fit.matched ? 'Title or labels match ' : 'No title or label match for ') +
+          r.fit.skill +
+          '. ';
+    el('p', next, reason + r.fit.scope + ' Completion time is unknown.');
+  }
+}
+
+function renderChecklist(r, section) {
+  let readiness;
+  if (r.repro) {
+    readiness = section('Reproducibility checklist');
+    el(
+      'p',
+      readiness,
+      'Found means a source contains a clue. Verify it against the selected result. No experiment was run.',
+    );
+    const scope = el('details', readiness, null, 'scope');
+    el('summary', scope, r.repro.coverage + ' · ' + r.repro.inspected.length + ' sources');
+    for (const file of r.repro.inspected)
+      link(el('div', scope), file.path + ' · ' + file.via, file.link);
+    if (r.repro.unavailable.length)
+      el('p', scope, 'Unavailable · ' + r.repro.unavailable.join(', '));
+    for (const row of r.repro.rows) {
+      const line = el('div', readiness, null, 'item');
+      const name = el('div', line);
+      el('strong', name, row.label);
+      const content = el('div', line);
+      el('span', content, row.status, row.status === 'Found' ? 'found' : 'missing');
+      if (row.missing.length) el('small', content, 'Still needed · ' + row.missing.join(', '));
+      for (const ev of row.evidence) {
+        if (ev.via === 'User supplied') el('p', content, ev.text + ' · user supplied');
+        else {
+          const source = el('details', content, null, 'source');
+          el('summary', source, ev.name + ' · ' + ev.path);
+          el('blockquote', source, ev.text);
+          link(source, 'View source · ' + ev.via, ev.link);
+        }
+      }
+    }
+  }
+  return readiness;
+}
+
+function renderEvidence(r, section, item) {
+  const evidence = section('Repository and paper evidence');
+  el(
+    'p',
+    evidence,
+    'The paper and repository were supplied together. Check the authors’ link, dataset split and metric before comparing results.',
+  );
+  for (const c of r.checks) {
+    const cell = item(evidence, c.label, c.value, c.link, c.source);
+    if (c.excerpt) {
+      el('small', cell, c.kind + ' · line ' + c.line + ' · author endorsement unverified');
+      el('blockquote', cell, c.excerpt);
+    }
+  }
+  if (r.project?.pushed)
+    item(
+      evidence,
+      'Last push',
+      date(r.project.pushed),
+      'https://github.com/' + r.repo,
+      r.project.via,
+    );
+  return evidence;
+}
+
+function renderForks(r, section, item) {
+  if (r.forks.length) {
+    const forks = section('Fork candidates');
+    el(
+      'p',
+      forks,
+      'Ahead and behind count commits relative to the original default branch. File flags use filenames and need review.',
+    );
+    for (const f of r.forks) {
+      const cell = item(forks, 'Pushed ' + date(f.date), f.name, f.url);
+      const c = f.comparison;
+      if (!c) {
+        el('small', cell, 'Branch comparison unresolved');
+        continue;
+      }
+      el('small', cell, r.repo + ' @ ' + f.base + ' → ' + f.name + ' @ ' + f.head + ' · ' + c.via);
+      link(el('div', cell), c.ahead + ' ahead · ' + c.behind + ' behind', c.link);
+      if (!c.files) {
+        el('small', cell, 'Changed files unresolved');
+        continue;
+      }
+      if (!c.files.length) {
+        el('small', cell, c.incomplete ? 'File list incomplete' : 'No changed files returned');
+        continue;
+      }
+      const details = el('details', cell, null, 'changes');
+      const flags = c.files.filter((file) => file.review).length;
+      el('summary', details, c.files.length + ' files returned · ' + flags + ' flagged for review');
+      if (c.incomplete || c.files.length >= 300)
+        el('small', details, 'The file list may be incomplete.');
+      for (const file of c.files) {
+        const caption =
+          (file.review ? 'Review · ' : '') +
+          (file.kind ? file.kind + ' · ' : '') +
+          file.path +
+          ' · ' +
+          file.status;
+        const row = el('div', details);
+        if (file.diff) link(row, caption + ' · view diff', file.diff);
+        else row.textContent = caption;
+      }
+    }
+  }
+}
+
+function renderResearch(r, root, section, item) {
+  const papers = el('div', root, null, r.idea ? 'papers' : '');
+  const works = (title, list, desc, reason) => {
+    const a = section(title);
+    papers.append(a);
+    el('p', a, reason || desc);
+    if (reason) return;
+    if (!list) el('p', a, 'Unresolved. Review the source and lookup status in the activity log.');
+    else if (!list.works.length) el('p', a, 'No qualifying records in the inspected sample.');
+    else for (const w of list.works) item(a, date(w.date), w.title, w.url, list.via);
+  };
+  if ('citations' in r)
+    works(
+      'Later citations',
+      r.citations,
+      r.paper?.id
+        ? 'Citation only · cites:' +
+            r.paper.id.split('/').pop() +
+            '. A reference alone cannot confirm or challenge the result.'
+        : 'A verified OpenAlex work ID is needed.',
+      r.citationNote,
+    );
+  if (r.idea)
+    works(
+      'Related work',
+      r.related,
+      'OpenAlex search for “' +
+        r.idea +
+        '”. Compare the method, dataset and metric. This search cannot establish novelty.',
+    );
+  comparison(papers, r);
+  return papers;
+}
+
 function show(r, saved = false) {
   current = r;
   busy(false);
@@ -285,145 +441,12 @@ function show(r, saved = false) {
   let threads;
   startHere(root, r, () => threads);
   threads = renderThreads(root, r);
-  const next = section('Repository next step', 'next');
-  el('h3', next, r.task.title);
-  el('p', next, r.task.detail);
-  link(next, 'Inspect on GitHub', r.task.link);
-  if (r.fit) {
-    const reason =
-      r.fit.skill === 'any'
-        ? ''
-        : (r.fit.matched ? 'Title or labels match ' : 'No title or label match for ') +
-          r.fit.skill +
-          '. ';
-    el('p', next, reason + r.fit.scope + ' Completion time is unknown.');
-  }
+  renderNextStep(r, section);
   const jumps = el('div', root, null, 'jumps');
-  let readiness;
-  if (r.repro) {
-    readiness = section('Reproducibility checklist');
-    el(
-      'p',
-      readiness,
-      'Found means a source contains a clue. Verify it against the selected result. No experiment was run.',
-    );
-    const scope = el('details', readiness, null, 'scope');
-    el('summary', scope, r.repro.coverage + ' · ' + r.repro.inspected.length + ' sources');
-    for (const file of r.repro.inspected)
-      link(el('div', scope), file.path + ' · ' + file.via, file.link);
-    if (r.repro.unavailable.length)
-      el('p', scope, 'Unavailable · ' + r.repro.unavailable.join(', '));
-    for (const row of r.repro.rows) {
-      const line = el('div', readiness, null, 'item');
-      const name = el('div', line);
-      el('strong', name, row.label);
-      const content = el('div', line);
-      el('span', content, row.status, row.status === 'Found' ? 'found' : 'missing');
-      if (row.missing.length) el('small', content, 'Still needed · ' + row.missing.join(', '));
-      for (const ev of row.evidence) {
-        if (ev.via === 'User supplied') el('p', content, ev.text + ' · user supplied');
-        else {
-          const source = el('details', content, null, 'source');
-          el('summary', source, ev.name + ' · ' + ev.path);
-          el('blockquote', source, ev.text);
-          link(source, 'View source · ' + ev.via, ev.link);
-        }
-      }
-    }
-  }
-  const evidence = section('Repository and paper evidence');
-  el(
-    'p',
-    evidence,
-    'The paper and repository were supplied together. Check the authors’ link, dataset split and metric before comparing results.',
-  );
-  for (const c of r.checks) {
-    const cell = item(evidence, c.label, c.value, c.link, c.source);
-    if (c.excerpt) {
-      el('small', cell, c.kind + ' · line ' + c.line + ' · author endorsement unverified');
-      el('blockquote', cell, c.excerpt);
-    }
-  }
-  if (r.project?.pushed)
-    item(
-      evidence,
-      'Last push',
-      date(r.project.pushed),
-      'https://github.com/' + r.repo,
-      r.project.via,
-    );
-  if (r.forks.length) {
-    const forks = section('Fork candidates');
-    el(
-      'p',
-      forks,
-      'Ahead and behind count commits relative to the original default branch. File flags use filenames and need review.',
-    );
-    for (const f of r.forks) {
-      const cell = item(forks, 'Pushed ' + date(f.date), f.name, f.url);
-      const c = f.comparison;
-      if (!c) {
-        el('small', cell, 'Branch comparison unresolved');
-        continue;
-      }
-      el('small', cell, r.repo + ' @ ' + f.base + ' → ' + f.name + ' @ ' + f.head + ' · ' + c.via);
-      link(el('div', cell), c.ahead + ' ahead · ' + c.behind + ' behind', c.link);
-      if (!c.files) {
-        el('small', cell, 'Changed files unresolved');
-        continue;
-      }
-      if (!c.files.length) {
-        el('small', cell, c.incomplete ? 'File list incomplete' : 'No changed files returned');
-        continue;
-      }
-      const details = el('details', cell, null, 'changes');
-      const flags = c.files.filter((file) => file.review).length;
-      el('summary', details, c.files.length + ' files returned · ' + flags + ' flagged for review');
-      if (c.incomplete || c.files.length >= 300)
-        el('small', details, 'The file list may be incomplete.');
-      for (const file of c.files) {
-        const caption =
-          (file.review ? 'Review · ' : '') +
-          (file.kind ? file.kind + ' · ' : '') +
-          file.path +
-          ' · ' +
-          file.status;
-        const row = el('div', details);
-        if (file.diff) link(row, caption + ' · view diff', file.diff);
-        else row.textContent = caption;
-      }
-    }
-  }
-  const papers = el('div', root, null, r.idea ? 'papers' : '');
-  const works = (title, list, desc, reason) => {
-    const a = section(title);
-    papers.append(a);
-    el('p', a, reason || desc);
-    if (reason) return;
-    if (!list) el('p', a, 'Unresolved. Review the source and lookup status in the activity log.');
-    else if (!list.works.length) el('p', a, 'No qualifying records in the inspected sample.');
-    else for (const w of list.works) item(a, date(w.date), w.title, w.url, list.via);
-  };
-  if ('citations' in r)
-    works(
-      'Later citations',
-      r.citations,
-      r.paper?.id
-        ? 'Citation only · cites:' +
-            r.paper.id.split('/').pop() +
-            '. A reference alone cannot confirm or challenge the result.'
-        : 'A verified OpenAlex work ID is needed.',
-      r.citationNote,
-    );
-  if (r.idea)
-    works(
-      'Related work',
-      r.related,
-      'OpenAlex search for “' +
-        r.idea +
-        '”. Compare the method, dataset and metric. This search cannot establish novelty.',
-    );
-  comparison(papers, r);
+  const readiness = renderChecklist(r, section);
+  const evidence = renderEvidence(r, section, item);
+  renderForks(r, section, item);
+  const papers = renderResearch(r, root, section, item);
   const plan = section('Exploration plan · ' + (r.hours || 4) + ' h · ' + (r.hardware || 'CPU'));
   const journal = experimentLog(section('Reproduction log'), r);
   for (const [target, label] of [

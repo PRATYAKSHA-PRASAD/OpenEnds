@@ -24,7 +24,7 @@
           >OpenEnds</a
         >
         <span id="status">Connecting…</span><button hidden id="install">Install</button
-        ><button id="library">Library <b id="count">0</b></button>
+        ><button id="library" aria-haspopup="dialog">Library <b id="count">0</b></button>
       </nav>
     </header>
     <main>
@@ -165,9 +165,9 @@
       </div>
       <footer>OpenEnds <span>Where research ends, discovery begins.</span></footer>
     </main>
-    <dialog>
+    <dialog aria-labelledby="libraryTitle">
       <div class="row">
-        <h2>Library</h2>
+        <h2 id="libraryTitle">Library</h2>
         <button id="close">Close ×</button>
       </div>
       <p>Snapshots are stored only in this browser.</p>
@@ -181,7 +181,9 @@
       </section>
     </dialog>
     <dialog id="drawer" aria-labelledby="drawerTitle">
-      <form method="dialog" class="drawer-close"><button>Close ×</button></form>
+      <form method="dialog" class="drawer-close">
+        <button aria-label="Close evidence drawer">Close ×</button>
+      </form>
       <div id="drawerBody"></div>
     </dialog>
   </body>

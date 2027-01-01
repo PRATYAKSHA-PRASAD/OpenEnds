@@ -8,6 +8,8 @@ Investigate a paper and a public GitHub repository together. OpenEnds follows ci
 
 **Example finding.** The [BERT README](https://github.com/google-research/bert/blob/master/README.md#L1098) contains the exact paper title. Across three shortlisted forks we found only documentation, agent instructions or no changed files. The plan starts from the original. [Inspect the recorded sources](submission/evidence.json).
 
+[Watch the 16-second tour](docs/tour.gif) · [Mobile map](docs/mobile.png) · [Evidence drawer](docs/drawer.png)
+
 ## Start locally
 
 Use Node 24 and PowerShell in this directory. No npm dependencies are required for the app.
@@ -101,3 +103,31 @@ The server checks complete text READMEs for a DOI, an arXiv ID derived from an a
 For archived or disabled repositories, the three most recently pushed eligible forks in the returned sample are candidates. GitHub compares the upstream and fork default branches. Commit distances describe divergence. The file list describes changes on the fork side from the merge base and may stop at 300 files. Evaluation and data path matches are review hints. A fork is suggested only when all comparisons are complete and a recognized code, configuration or data path changed. Markdown, documentation and agent instructions do not qualify. Filename rules may miss unfamiliar file types. Any missing comparison, missing list or possible truncation makes the result incomplete. The plan follows the same decision. Use the per-file links to review actual diffs on GitHub. Some comparisons may be skipped when fallback consumes the request budget.
 
 See the [write-up](submission/WRITEUP.md) and [three recorded investigations](submission/evidence.json) for examples with and without direct fallback.
+
+## From a paper to an experiment
+
+1. Paste a DOI or arXiv link. Leave the repository blank to find candidates. Catalog matches work locally. Optional direct search sends the identifier to GitHub. Check the association before selecting a repository.
+2. Describe a benchmark and target. Open a thread with Enter to inspect the line, source and date when available. Escape returns to the map. The list view uses a table with row and column headers.
+3. Record personal evidence separately and save the report. In the reproduction log, record the command, environment, metric, reference and observed score. OpenEnds never executes commands. Compare only like-for-like metrics and splits.
+4. Markdown and Print / PDF summarize the findings and scores. Personal evidence, command and environment stay out of those exports. Full JSON includes private notes. Review it before sharing.
+
+## Development and deployment
+
+Node 24 runs the app without installed packages. For development use npm ci --ignore-scripts, npm run typecheck, npm run lint and npm test. The workflow also uses the Chrome preinstalled on the Ubuntu runner and Python Playwright for tests/pwa.py. Set TEST_URL to use a different local port.
+
+In local mode, set OPENENDS_GITHUB_TOKEN through a server-side secret manager if needed. Use a read-only token with public data access only. Eligible direct GitHub reads are cached in memory for two minutes. The server accepts up to six investigation attempts and twenty suggestion attempts per rolling minute per process. Investigations run one at a time.
+
+### Recorded demo container
+
+Build with `docker build -t openends-demo .` and run with `docker run --rm -p 127.0.0.1:8080:8080 openends-demo`. Visit http://localhost:8080. For a host behind a TLS proxy, set OPENENDS_DEMO_HOST to the exact external hostname including any nonstandard port and preserve the Host header. This mode serves recorded examples and rejects live operations. It refuses to start with provider credentials. Live investigations remain loopback-only. A public live service would need individual authentication, shared quotas and abuse controls.
+
+## Limitations
+
+- A source match is a clue. It does not establish repository ownership, novelty, reproducibility or issue availability. Examples are dated snapshots. Rate limits, route permissions and truncated evidence can leave gaps.
+- File inspection is bounded. Common requirements, Conda, TOML and Docker declarations are recognized. Complex YAML, TOML, nested includes, lockfile resolution and arbitrary build scripts are outside the parser's scope. Dataset names and aliases are limited.
+- [The review worksheet](docs/review.csv) records an identifier-only README check on January 1, 2027. Eight of eleven HEAD READMEs contained the expected arXiv identifier. Three did not match. This measures identifier coverage only. For each pair, independently inspect the publication and repository, mark correct, wrong, missed or uncertain, and cite the line supporting the verdict. Human review is pending.
+- For a usability study, ask five volunteers to find the BERT split gap, inspect a citation, save a note, reopen offline and export a report. Record task completion and points of confusion without collecting private notes. No participant results are claimed.
+
+## License
+
+[MIT](LICENSE) covers the project code. Linked research papers and external repository content retain their own licenses.

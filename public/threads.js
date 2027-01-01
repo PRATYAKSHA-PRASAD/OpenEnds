@@ -130,6 +130,7 @@ function node(parent, n, open) {
   const button = el(open ? 'button' : 'div', parent, null, 'node state-' + n.state);
   if (open) {
     button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
     button.dataset.key = n.key;
     button.onclick = () => open(n);
   }
@@ -165,7 +166,8 @@ function drawList(parent, r, open) {
     button.type = 'button';
     button.dataset.key = n.key;
     button.onclick = () => open(n);
-    el('td', row, STATES[n.state].mark + ' ' + n.detail);
+    button.setAttribute('aria-haspopup', 'dialog');
+    el('td', row, [n.detail, n.threadLabel].filter(Boolean).join(' · '));
   }
 }
 
@@ -231,7 +233,9 @@ function openDrawer(r, n, redraw) {
     body = $('drawerBody');
   body.replaceChildren();
   el('div', body, STATES[n.state].mark + ' ' + STATES[n.state].label, 'kicker');
-  el('h2', body, n.label).id = 'drawerTitle';
+  const heading = el('h2', body, n.label);
+  heading.id = 'drawerTitle';
+  heading.tabIndex = -1;
   el('p', body, n.detail);
   const row = n.row;
   if (!row) {
@@ -289,6 +293,7 @@ function openDrawer(r, n, redraw) {
     drawer.showModal();
   }
   drawer.dataset.key = n.key;
+  heading.focus();
 }
 
 // Personal notes sit beside the automated result and never replace it.
@@ -299,7 +304,7 @@ function ownEvidence(body, r, n, redraw) {
   const changed = () => {
     $('save').textContent = 'Save changes';
     redraw();
-    const row = r.repro?.rows.find((x) => x.label === n.key) ?? n.row;
+    const row = r.repro?.rows?.find((x) => x.label === n.key) ?? n.row;
     openDrawer(r, { ...branchNodes(r).find((x) => x.key === n.key), row }, redraw);
   };
   list.forEach((item, i) => {

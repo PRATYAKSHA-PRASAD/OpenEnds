@@ -1,6 +1,6 @@
 """Opt-in live smoke test. Uses public metadata, Produck calls and direct fallback."""
 import json
-import sys
+import sys, os
 from playwright.sync_api import sync_playwright
 
 case = sys.argv[1] if len(sys.argv) > 1 else 'bert'
@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width': 1320, 'height': 920})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    page.goto('http://127.0.0.1:4318/')
+    page.goto(os.environ.get('TEST_URL','http://127.0.0.1:4318/'))
     page.wait_for_selector('#status.on')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.set_viewport_size({'width': 375, 'height': 812})

@@ -15,4 +15,4 @@ Produck denied some managed GitHub reads. The first two investigations used opt-
 
 The Produck Codex plugin was linked after initial implementation. The plugin reported that Codex was skipping its untrusted hooks. Running `produck check` without a workflow variant and phase returned usage instructions. These application records establish neither a verified development trace nor measured replay gains.
 
-The report is shown as a map of evidence threads, where each open end links to its source clues and a place to start. This Loose Threads interface was built with Claude.
+The report is shown as a map of evidence threads, where each open end links to its source clues and a place to start. The Loose Threads handoff credits Claude for the interface. Codex integrated it with repository suggestions, report exports and a local experiment log. The walkthrough uses recorded examples and an illustrative score of 92. No model was trained or evaluated.

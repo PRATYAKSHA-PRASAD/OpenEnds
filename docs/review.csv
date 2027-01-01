@@ -1,0 +1,12 @@
+Paper,Repository,Identifier-only README check,Source,Human verdict,Reviewer notes
+https://arxiv.org/abs/1810.04805,https://github.com/google-research/bert,Identifier found,https://github.com/google-research/bert/blob/HEAD/README.md#L191,Pending,
+https://arxiv.org/abs/1910.03771,https://github.com/huggingface/transformers,Identifier not found,https://github.com/huggingface/transformers/blob/HEAD/README.md,Pending,
+https://arxiv.org/abs/2103.00020,https://github.com/openai/CLIP,Identifier found,https://github.com/openai/CLIP/blob/HEAD/README.md#L3,Pending,
+https://arxiv.org/abs/2212.04356,https://github.com/openai/whisper,Identifier found,https://github.com/openai/whisper/blob/HEAD/README.md#L4,Pending,
+https://arxiv.org/abs/2304.02643,https://github.com/facebookresearch/segment-anything,Identifier found,https://github.com/facebookresearch/segment-anything/blob/HEAD/README.md#L180,Pending,
+https://arxiv.org/abs/2304.07193,https://github.com/facebookresearch/dinov2,Identifier found,https://github.com/facebookresearch/dinov2/blob/HEAD/README.md#L27,Pending,
+https://arxiv.org/abs/2005.12872,https://github.com/facebookresearch/detr,Identifier not found,https://github.com/facebookresearch/detr/blob/HEAD/README.md,Pending,
+https://arxiv.org/abs/2111.06377,https://github.com/facebookresearch/mae,Identifier found,https://github.com/facebookresearch/mae/blob/HEAD/README.md#L8,Pending,
+https://arxiv.org/abs/2201.03545,https://github.com/facebookresearch/ConvNeXt,Identifier found,https://github.com/facebookresearch/ConvNeXt/blob/HEAD/README.md#L1,Pending,
+https://arxiv.org/abs/2010.11929,https://github.com/google-research/vision_transformer,Identifier found,https://github.com/google-research/vision_transformer/blob/HEAD/README.md#L5,Pending,
+https://arxiv.org/abs/2207.02696,https://github.com/facebookresearch/esm,Identifier not found,https://github.com/facebookresearch/esm/blob/HEAD/README.md,Pending,

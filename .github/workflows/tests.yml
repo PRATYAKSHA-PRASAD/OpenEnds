@@ -5,7 +5,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -13,7 +13,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
       - run: node --check public/app.js
       - run: node --check public/threads.js
       - run: node --check public/sw.js
       - run: node --test tests/*.test.mts
+      - name: Check offline reports, exports and keyboard controls in Chrome
+        run: |
+          python -m pip install playwright==1.66.1
+          PORT=4318 node server.mts &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:4318/api/status
+          python tests/pwa.py
