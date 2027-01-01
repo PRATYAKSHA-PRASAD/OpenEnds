@@ -51,3 +51,10 @@ test('the recorded BERT plan covers each unresolved result check',()=>{
     assert.ok(row.evidence.every((e:{link:string})=>!e.link.endsWith('#L916')));
   }
 });
+
+test('offline examples distinguish the two publications from an unresolved DOI',()=>{
+  assert.ok(evidence[0].paper.title.includes('BERT')&&evidence[0].project.archived);
+  assert.ok(evidence[1].paper.title.includes('Transformers')&&!evidence[1].project.archived);
+  assert.equal(evidence[2].paper,null);
+  assert.equal(new Set(evidence.map((run:{date:string})=>run.date)).size,3);
+});

@@ -3,18 +3,28 @@ import type {Row,createRouter} from './router.mts';
 type Source={path:string,link:string,via:string,lines:string[]};
 type Rule={label:string,scope:RegExp,needs:[string,RegExp][],step:string};
 const docs=/readme/i;
-const datasetPattern=/\b(squad|mnli|multinli|sst-?2|cifar|imagenet|glue|wikitext|conll|coco)(?=\b|[_\d])/i;
-const normalize=(name:string)=>name.toLowerCase().replace('multinli','mnli').replace('sst-2','sst2');
+// Match a whole dataset name and its adjacent version together. A score or
+// package version elsewhere on the same line cannot establish the dataset version.
+const datasetPattern=/(?<![a-z0-9])(fashion[ _-]?mnist|mnist|super[ _-]?glue|glue|squad|mnli|multi[ _-]?nli|sst[ _-]?2|cifar|imagenet|wiki[ _-]?text|conll|(?:ms[ _-]?)?coco|wmt|ag[ _-]?news|libri[ _-]?speech|imdb|yelp|bookscorpus|wikipedia|xsum|hotpot[ _-]?qa|human[ _-]?eval|mmlu|xnli|qqp|mrpc|qnli|cola|rte)(?:[ _-]*(?:version\s*|v)?(\d+(?:\.\d+)*))?(?![a-z0-9])/ig;
+function datasets(line:string){
+  return Array.from(line.matchAll(datasetPattern),m=>({
+    id:m[1].toLowerCase().replace(/[ _-]/g,'').replace(/^multinli$/,'mnli').replace(/^mscoco$/,'coco'),
+    version:m[2]
+  }));
+}
+const testSplit=/\btest[ _-](?:split|set|data|file|examples)\b|split\s*[:=]\s*['"]test['"]|\btest[._-]v?\d*\.*(?:json|csv|tsv)\b/i;
+const validationSplit=/\b(?:validation|dev)[ _-](?:split|set|data|file|examples)\b|split\s*[:=]\s*['"](?:validation|dev)['"]|\b(?:dev|validation)[._-]v?\d*\.*(?:json|csv|tsv)\b/i;
+const negativeSplit=/\b(?:no|missing|without|unavailable|unknown|unreleased|not (?:provided|available|included|released|public|specified|defined))\b/i;
 const code=/\.(py|sh|ipynb|r|jl|js|ts|scala|cc|cpp)$/i;
 const config=/(?:requirements[^/]*\.txt|environment\.ya?ml|dockerfile|pyproject\.toml|setup\.py|pipfile|conda\.ya?ml)$/i;
 const rules:Rule[]=[
   {label:'Dataset and split',scope:/readme|data|split|process|train|run_|eval/i,needs:[
-    ['dataset name',/\b(?:squad|mnli|sst-?2|cifar|imagenet|glue|wikitext|conll|coco|bookscorpus|wikipedia|dataset(?:_name)?\s*[:=]\s*["']?\w{2,})/i],
-    ['dataset version',/(?:squad|dataset|imagenet|cifar|glue|wikitext|conll|coco)[ _-]*(?:version\s*)?v?\d+(?:\.\d+)?\b|(?:dataset_version|dataset_revision)\s*[:=]\s*["']?[\w.-]+/i],
+    ['dataset name',/dataset(?:_name)?\s*[:=]\s*["']?\w{2,}/i],
+    ['dataset version',/dataset_(?:version|revision)\s*[:=]\s*["']?[\w.-]+/i],
     ['test or validation split',/\b(?:test|validation|dev|held.out)[ _-](?:split|set|data|file|examples)|split\s*[:=]\s*['"](?:test|validation|dev)|\b(?:dev|test)[._-]v?\d*\.*(?:json|csv|tsv)/i]
   ],step:'Verify the dataset version and test split before running anything.'},
   {label:'Dependencies',scope:config,needs:[['exact version pins',/^\s*(?:FROM\s+[\w./-]+:\d[\w.-]*|(?:-\s*)?[\w.-]+(?:\[[\w,-]+\])?\s*(?:==|=(?!=))\s*\d+(?:\.\d+)+|[\w.-]+\s*=\s*["']\d+\.\d+)/i]],step:'Identify pinned package versions and record unresolved dependencies.'},
-  {label:'Model weights',scope:/readme|release|download|checkpoint/i,needs:[['checkpoint link',/https:\/\/[^\s)]+(?:\.ckpt|\.safetensors|\.pt|\.pth|\.bin|model[^ )]*\.zip|bert[^ )]*\.zip|pytorch_model|checkpoint[^ )]*\.tar)/i]],step:'Locate the checkpoint and verify its revision and access requirements.'},
+  {label:'Model weights',scope:/readme|release|download|checkpoint/i,needs:[['checkpoint link',/https:\/\/[^\s)]+(?:\.ckpt|\.safetensors|\.pt|\.pth|\.bin|model[^ )]*\.zip|bert[^ )]*\.zip|pytorch_model|checkpoint[^ )]*\.tar)(?=$|[\s?#)>"'])/i]],step:'Locate the checkpoint and verify its revision and access requirements.'},
   {label:'Run command',scope:/readme|\.sh$|makefile/i,needs:[['training or evaluation invocation',/\b(?:python(?:3)?|torchrun|accelerate launch|bash|sh)\s+(?:-m\s+)?[\w./-]*(?:train|eval|run_|finetune|fine_tune|predict)[\w./-]*/i]],step:'Locate the training or evaluation command and verify its arguments.'},
   {label:'Settings',scope:/readme|config|\.py$|\.sh$|\.ya?ml$|\.json$/i,needs:[
     ['seed value',/(?:seed(?:_value)?\s*[:=(]\s*|--seed\s+)\d+/i],
@@ -74,16 +84,26 @@ export async function assess(input:Row,repo:Row|undefined,doc:Result,releases:Re
   const rows:Row[]=[{label:'Target result',status:input.target?'Found':"Couldn't check",step:'Identify the table, score and metric to reproduce.',
     missing:input.target?[]:['table and score'],evidence:input.target?[{path:'Your input',via:'User supplied',text:input.target,link:'https://doi.org/'+input.doi}]:[]}];
   const target=input.target??'';
-  const dataset=target.match(datasetPattern)?.[1]?.toLowerCase();
-  const version=dataset?target.match(new RegExp(dataset+'[ _-]*v?(\\d+\\.\\d+)','i'))?.[1]:undefined;
+  const dataset=datasets(target)[0];
   const metric=target.match(/\b(f1|accuracy|bleu|perplexity|exact.match)\b/i)?.[1];
   // Limit task-specific settings to the relevant heading or task script when identifiable.
   const readme=sources.find(s=>s.path==='README');
-  const matchesDataset=(line:string)=>!!dataset&&normalize(line).includes(normalize(dataset));
-  const exactVersion=version?new RegExp('(?:^|[^\\d.])'+version.replace('.','\\.')+'(?!\\d|\\.\\d)'):null;
-  const headers=readme?.lines.map(l=>/^#+\s/.test(l)&&matchesDataset(l))??[];
-  const start=headers.findIndex((hit,i)=>hit&&(!exactVersion||exactVersion.test(readme!.lines[i])));
-  const conflictingVersion=start<0&&!!version&&headers.some(Boolean);
+  const compatible=(d:{id:string,version?:string})=>d.id===dataset?.id&&(!dataset.version||!d.version||dataset.version===d.version);
+  const matchesDataset=(line:string)=>datasets(line).some(compatible);
+  const headers=readme?.lines.map(l=>/^#+\s/.test(l)?datasets(l):[])??[];
+  let start=headers.findIndex(items=>items.some(d=>compatible(d)&&d.version===dataset?.version));
+  if(start<0)start=headers.findIndex(items=>items.some(compatible));
+  // Inherit the nearest dataset heading until a sibling or parent takes over.
+  const stack:{depth:number,allowed:boolean}[]=[];
+  const allowed=readme?.lines.map((line,i)=>{
+    const depth=line.match(/^#+(?=\s)/)?.[0].length;
+    if(depth){
+      while(stack.length&&stack.at(-1)!.depth>=depth)stack.pop();
+      if(headers[i].length)stack.push({depth,allowed:headers[i].every(compatible)});
+    }
+    return stack.at(-1)?.allowed??true;
+  })??[];
+  const requestedSplit=/\btest\b/i.test(target)?testSplit:/\b(?:validation|dev)\b/i.test(target)?validationSplit:null;
   let end=readme?.lines.length??0;
   if(start>=0&&readme){
     const depth=readme.lines[start].match(/^#+/)![0].length;
@@ -92,36 +112,50 @@ export async function assess(input:Row,repo:Row|undefined,doc:Result,releases:Re
   }
   for(const rule of rules){
     const inspected=sources.filter(s=>rule.scope.test(s.path));
-    const targetedCommand=rule.label==='Run command' && dataset && inspected.some(src=>src.lines.some(l=>l.length<2000&&rule.needs[0][1].test(l)&&l.toLowerCase().includes(dataset)));
+    const targetedCommand=rule.label==='Run command' && dataset && inspected.some(src=>src.lines.some(l=>l.length<2000&&rule.needs[0][1].test(l)&&matchesDataset(l)));
     const missing:string[]=[],evidence:Row[]=[];
     for(const [name,pattern] of rule.needs){
       let found=false;
       for(const s of inspected){
         const i=s.lines.findIndex((line,index)=>{
-          if(line.length>2000||!pattern.test(line))return false;
+          if(line.length>2000)return false;
+          const named=name==='dataset name'||name==='dataset version';
+          const mentions=named?datasets(line):[];
+          if(!pattern.test(line)&&!(named&&mentions.some(d=>name==='dataset name'||d.version)))return false;
+          if(name.includes('split')&&(negativeSplit.test(line)||(requestedSplit&&!requestedSplit.test(line))))return false;
           if(dataset&&['Dataset and split','Settings','Metric','Run command','Hardware'].includes(rule.label)){
-            if(s===readme && (conflictingVersion||start>=0&&(index<start||index>=end)))return false;
+            if(s===readme && (!allowed[index]||start>=0&&(index<start||index>=end)))return false;
             if(s!==readme && start>=0 && !matchesDataset(s.path))return false;
-            const explicit=(s.path+' '+line).replaceAll('_',' ').match(datasetPattern)?.[1];
-            if(explicit&&normalize(explicit)!==normalize(dataset))return false;
+            if(datasets(s.path+' '+line).some(d=>!compatible(d)))return false;
+            if(start<0){
+              const recent=s.lines.slice(Math.max(0,index-3),index+1).reverse().find(l=>l.length<=2000&&datasets(l).length);
+              if(recent&&!matchesDataset(recent))return false;
+            }
           }
           if(rule.label==='Model weights'){
+            if(dataset&&s===readme&&(!allowed[index]||start>=0&&(index<start||index>=end)))return false;
+            if(dataset&&datasets(line).some(d=>!compatible(d)))return false;
             if(/\bensemble\b/i.test(target)&&!/ensemble/i.test(line))return false;
             if(/\bbert[ -]large\b/i.test(target)&&!/bert[ -]large|L-24_H-1024/i.test(line))return false;
           }
           if(rule.label==='Dataset and split' && dataset){
             const context=(s.path+' '+s.lines.slice(Math.max(0,index-3),index+2).join(' ')).toLowerCase();
             if(!(s===readme&&start>=0)&&!matchesDataset(context))return false;
-            if(name==='dataset version' && exactVersion && !exactVersion.test(line))return false;
-            if(name.includes('split') && /\btest\b/i.test(target) && !/test/i.test(line))return false;
+            if(name==='dataset version'&&dataset.version){
+              const declared=line.match(/dataset_(?:version|revision)\s*[:=]\s*["']?v?([\d.]+)/i)?.[1];
+              if(declared!==dataset.version&&!mentions.some(d=>d.version===dataset.version))return false;
+            }
           }
-          if(rule.label==='Metric'&&metric&&!line.toLowerCase().includes(metric.toLowerCase()))return false;
-          if(name==='training or evaluation invocation' && targetedCommand && dataset&&!line.toLowerCase().includes(dataset))return false;
+          if(rule.label==='Metric'&&metric){
+            const signature=line.split('(',1)[0].toLowerCase().replace(/[_ -]/g,'');
+            if(!signature.includes(metric.toLowerCase().replace(/[_ -]/g,'')))return false;
+          }
+          if(name==='training or evaluation invocation' && targetedCommand && dataset&&!matchesDataset(line))return false;
           return true;
         });
         if(i<0)continue;
         const text=(name==='GPU model or memory requirement'?s.lines.slice(Math.max(0,i-1),i+2).join(' '):s.lines[i]).trim();
-        evidence.push({name,path:s.path,via:s.via,link:s.link+(s.path.startsWith('Release ')?'':'#L'+(i+1)),text:text.length>320?s.lines[i].match(pattern)?.[0]:text});
+        evidence.push({name,path:s.path,via:s.via,link:s.link+(s.path.startsWith('Release ')?'':'#L'+(i+1)),text:text.length>320?(s.lines[i].match(pattern)?.[0]??s.lines[i].match(datasetPattern)?.[0]):text});
         found=true;break;
       }
       if(!found)missing.push(name);

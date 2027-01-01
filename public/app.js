@@ -117,7 +117,7 @@ function comparison(parent,r){
     }
   }
 }
-function show(r){
+function show(r,saved=false){
   current=r;busy(false);$('trace').open=false;
   const root=$('report');root.replaceChildren();
   const section=(title,cls)=>{const a=el('article',root,null,cls);el('h2',a,title);return a};
@@ -125,7 +125,7 @@ function show(r){
     const row=el('div',a,null,'item');el('span',row,label);
     const d=el('div',row);link(d,value,href);if(source)el('small',d,source);return d;
   };
-  el('div',root,'Investigation · '+date(r.date),'kicker');
+  el('div',root,(r.example?'Recorded example':saved?'Saved report':'Investigation')+' · '+date(r.date)+' UTC','kicker');
   el('h1',root,r.paper?.title||'Paper unresolved · '+r.doi);
   el('p',root,[r.paper?.authors?.join(', '),r.paper?.year,r.repo].filter(Boolean).join(' · '));
   const coverage=el('div',root,null,'coverage');
@@ -148,7 +148,7 @@ function show(r){
   const jumps=el('div',root,null,'jumps');
   let readiness;
   if(r.repro){
-    readiness=section('Reproduction checklist');
+    readiness=section('Reproducibility checklist');
     el('p',readiness,'Found means a source contains a clue. Verify it against the selected result. No experiment was run.');
     const scope=el('details',readiness,null,'scope');
     el('summary',scope,r.repro.coverage+' · '+r.repro.inspected.length+' sources');
@@ -276,15 +276,37 @@ $('export').onclick=()=>{
   a.download='OpenEnds-'+current.repo.replace('/','-')+'-'+current.date.slice(0,19).replaceAll(':','-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 const dialog=document.querySelector('dialog');
+function openSnapshot(entry){
+  dialog.close();screen(true);fill(entry.report);events=[];$('events').replaceChildren();
+  entry.events.forEach(log);show(structuredClone(entry.report),true);
+}
+async function loadExamples(){
+  const pane=$('samples');
+  if(pane.childElementCount)return;
+  pane.textContent='Loading recorded examples…';
+  try{
+    const response=await fetch('/examples.json');
+    if(!response.ok)throw Error();
+    const records=await response.json();
+    pane.replaceChildren();
+    for(const {events:history,...report} of records){
+      const name=!report.paper?'Missing DOI':report.project.archived?'BERT':'Transformers';
+      const button=el('button',pane,name);
+      button.onclick=()=>{
+        const existing=library.find(entry=>entry.report.date===report.date);
+        openSnapshot(existing??{report:{...report,example:true},events:history});
+      };
+    }
+  }catch{pane.textContent='Examples unavailable. Reconnect and reopen the library.'}
+}
 $('close').onclick=()=>dialog.close();
 $('library').onclick=function openLibrary(){
+  loadExamples();
   const list=$('saved');list.replaceChildren();
   if(!library.length)el('p',list,'Save a report to revisit it here.');
   for(const entry of library){
     const row=el('div',list,null,'row'),r=entry.report;
-    el('button',row,r.repo+' · '+date(r.date)+' · '+r.date.slice(11,16)+' UTC').onclick=()=>{
-      dialog.close();screen(true);fill(r);events=[];$('events').replaceChildren();entry.events.forEach(log);show(structuredClone(r));
-    };
+    el('button',row,(r.example?'Example · ':'')+r.repo+' · '+date(r.date)+' · '+r.date.slice(11,16)+' UTC').onclick=()=>openSnapshot(entry);
     el('button',row,'Delete').onclick=()=>{
       if(confirm('Delete this saved investigation?')&&persist(library.filter(x=>x!==entry))){openLibrary();if(current?.date===r.date)$('save').textContent='Save to library'}
     };

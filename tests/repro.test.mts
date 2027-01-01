@@ -63,3 +63,61 @@ test('a different SQuAD version and an unrelated task script cannot fill target 
     assert.notEqual(r.rows.find(v=>v.label===label)?.status,'Found',label);
   }
 });
+
+async function reviewText(target:string,text:string){
+  const result=await assess({...input,target},undefined,{via:'fixture',data:doc(text)},null,async()=>null,()=>{});
+  return Object.fromEntries(result.rows.map(row=>[row.label,row]));
+}
+test('recognizes dataset aliases and preserves the source line',async()=>{
+  for(const [target,heading] of [['WMT14','WMT 14'],['COCO 2017','MS COCO 2017'],['WikiText-103','WikiText 103'],['MultiNLI v1.0','MNLI 1.0'],['Fashion-MNIST v1','fashion_mnist v1'],['AG News v2','AG_NEWS v2'],['LibriSpeech v2','LibriSpeech v2'],['SuperGLUE v2','SuperGLUE 2']]){
+    const row=(await reviewText(target+' Test accuracy','## '+heading+'\ntest split'))['Dataset and split'];
+    assert.equal(row.status,'Found',target);
+    assert.ok(row.evidence.at(-1).link.endsWith('#L2'));
+  }
+});
+test('similar dataset names and integer variants do not leak evidence',async()=>{
+  for(const [target,other] of [['MNIST','Fashion-MNIST'],['GLUE','SuperGLUE'],['CIFAR-10','CIFAR-100'],['WikiText-2','WikiText-103'],['SQuAD 1.1','SQuAD 2.0 (library 1.1)']]){
+    const rows=await reviewText(target+' Test accuracy','## '+other+'\ntest split\n--seed 23\n--epochs 4\npython train.py');
+    assert.deepEqual(rows.Settings.evidence,[],target);
+    assert.deepEqual(rows['Dataset and split'].evidence,[],target);
+    assert.deepEqual(rows['Run command'].evidence,[],target);
+  }
+});
+test('negative statements and validation-only evidence cannot fill a test gap',async()=>{
+  for(const text of ['No test split available','test set is unavailable','validation split for the test benchmark','test split not provided']){
+    const rows=await reviewText('SQuAD 1.1 Test F1','## SQuAD 1.1\n'+text);
+    assert.deepEqual(rows['Dataset and split'].missing,['test or validation split'],text);
+  }
+});
+test('a generic heading accepts an explicit matching version in the body',async()=>{
+  const rows=await reviewText('SQuAD 1.1 Test F1','## SQuAD\nSQuAD v1.1\ntest split');
+  assert.equal(rows['Dataset and split'].status,'Found');
+});
+
+test('a nested section for another benchmark cannot supply a split or a seed',async()=>{
+  const rows=await reviewText('MNIST v1 Test accuracy','## MNIST v1\n### Fashion-MNIST v1\ntest set\n--seed 42\n--epochs 8\n### Evaluation\npython run_mnist.py');
+  assert.deepEqual(rows['Dataset and split'].missing,['test or validation split']);
+  assert.deepEqual(rows.Settings.evidence,[]);
+  assert.equal(rows['Run command'].status,'Found');
+});
+test('a requested validation split cannot be satisfied by a test set',async()=>{
+  const rows=await reviewText('SQuAD 1.1 validation F1','## SQuAD 1.1\ntest set');
+  assert.deepEqual(rows['Dataset and split'].missing,['test or validation split']);
+});
+test('multiple unheaded versions do not share the last split',async()=>{
+  const rows=await reviewText('SQuAD 1.1 Test F1','SQuAD 1.1\nSQuAD 2.0\ntest split');
+  assert.deepEqual(rows['Dataset and split'].missing,['test or validation split']);
+});
+
+test('checkpoint filenames and section headings must agree with the dataset',async()=>{
+  const rows=await reviewText('MNIST v1 Test accuracy','## Fashion-MNIST v1\nhttps://example.org/weights.pt\n## MNIST v1\nhttps://example.org/fashion_mnist.pt\nhttps://example.org/mnist.pt');
+  assert.ok(rows['Model weights'].evidence[0].link.endsWith('#L5'));
+});
+test('a checkpoint extension inside a document name cannot establish downloadable weights',async()=>{
+  const rows=await reviewText('MNIST Test accuracy','## MNIST\nhttps://example.org/model.pt.md');
+  assert.equal(rows['Model weights'].status,'Not found in inspected files');
+});
+test('a metric name in a comment cannot turn accuracy into F1',async()=>{
+  const r=await inspect('SQuAD 1.1 test split','eval.py','def accuracy_score(predictions): # F1 later');
+  assert.equal(r.rows.find(v=>v.label==='Metric')?.status,'Not found in inspected files');
+});

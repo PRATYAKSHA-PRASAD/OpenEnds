@@ -5,7 +5,7 @@ import {parseInput,investigate} from './lib/investigate.mts';
 const key=process.env.PRODUCK_API_KEY?.trim()||'';
 const port=Number(process.env.PORT||4317);
 const files:Record<string,string>={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript',
-  '/sw.js':'text/javascript','/manifest.webmanifest':'application/manifest+json',
+  '/examples.json':'application/json','/sw.js':'text/javascript','/manifest.webmanifest':'application/manifest+json',
   '/icon-192.png':'image/png','/icon-512.png':'image/png'};
 let busy=false;
 createServer(async(req,res)=>{
@@ -17,7 +17,7 @@ createServer(async(req,res)=>{
   if(!['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host??''))return fail(403,'Invalid host');
   if(req.method==='GET' && Object.hasOwn(files,path)){
     try{
-      const data=await readFile(new URL('./public'+(path==='/'?'/index.html':path),import.meta.url));
+      const data=await readFile(new URL(path==='/examples.json'?'./submission/evidence.json':'./public'+(path==='/'?'/index.html':path),import.meta.url));
       res.writeHead(200,{'Content-Type':files[path]+(files[path]==='image/png'?'':'; charset=utf-8')});res.end(data);
     }catch{fail(404,'Unavailable')}return;
   }

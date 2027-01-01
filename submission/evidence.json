@@ -743,7 +743,62 @@
         "calls": 19,
         "via": "OpenEnds"
       }
-    ]
+    ],
+    "paper": {
+      "via": "Produck · openalex",
+      "id": "https://openalex.org/W2963341956",
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+      "year": 2019,
+      "authors": [
+        "Jacob Devlin",
+        "Ming-Wei Chang",
+        "Kenton Lee",
+        "Kristina Toutanova"
+      ]
+    },
+    "project": {
+      "via": "Produck · github",
+      "disabled": false,
+      "archived": true,
+      "pushed": "2024-07-23T23:39:41Z",
+      "license": "Apache-2.0",
+      "description": "TensorFlow code and pre-trained models for BERT"
+    },
+    "citations": {
+      "via": "Produck · openalex",
+      "works": [
+        {
+          "title": "The Llama 3 Herd of Models",
+          "url": "https://openalex.org/W4401306886",
+          "date": "2024-07-31"
+        },
+        {
+          "title": "DINOv2: Learning Robust Visual Features without Supervision",
+          "url": "https://openalex.org/W4366208220",
+          "date": "2024-01-01"
+        },
+        {
+          "title": "GPT-4 Technical Report",
+          "url": "https://openalex.org/W4327810158",
+          "date": "2023-03-15"
+        },
+        {
+          "title": "ChatGPT for good? On opportunities and challenges of large language models for education",
+          "url": "https://openalex.org/W4323655724",
+          "date": "2023-03-09"
+        },
+        {
+          "title": "High-Resolution Image Synthesis with Latent Diffusion Models",
+          "url": "https://openalex.org/W4312933868",
+          "date": "2022-06-01"
+        },
+        {
+          "title": "Masked Autoencoders Are Scalable Vision Learners",
+          "url": "https://openalex.org/W4226002507",
+          "date": "2022-06-01"
+        }
+      ]
+    }
   },
   {
     "date": "2026-12-31T21:56:37.233Z",
@@ -1367,7 +1422,64 @@
         "calls": 12,
         "via": "OpenEnds"
       }
-    ]
+    ],
+    "paper": {
+      "via": "Produck · openalex",
+      "id": "https://openalex.org/W2979826702",
+      "title": "Transformers: State-of-the-Art Natural Language Processing",
+      "year": 2020,
+      "authors": [
+        "Thomas Wolf",
+        "Lysandre Debut",
+        "Victor Sanh",
+        "Julien Chaumond",
+        "Clément Delangue",
+        "Anthony Moi"
+      ]
+    },
+    "project": {
+      "via": "Produck · github",
+      "disabled": false,
+      "archived": false,
+      "pushed": "2026-12-31T20:31:15Z",
+      "license": "Apache-2.0",
+      "description": "🤗 Transformers: the model-definition framework for state-of-the-art machine learning models in text, vision, audio, and multimodal models, for both inference and training. "
+    },
+    "citations": {
+      "via": "Produck · openalex",
+      "works": [
+        {
+          "title": "A Survey of Large Language Models",
+          "url": "https://openalex.org/W4362515116",
+          "date": "2026-05-09"
+        },
+        {
+          "title": "A Comprehensive Overview of Large Language Models",
+          "url": "https://openalex.org/W4411403346",
+          "date": "2025-08-18"
+        },
+        {
+          "title": "Chronos: Learning the Language of Time Series",
+          "url": "https://openalex.org/W4392781393",
+          "date": "2024-11-01"
+        },
+        {
+          "title": "LlamaFactory: Unified Efficient Fine-Tuning of 100+ Language Models",
+          "url": "https://openalex.org/W4402667093",
+          "date": "2024-01-01"
+        },
+        {
+          "title": "StarCoder: may the source be with you!",
+          "url": "https://openalex.org/W4376167329",
+          "date": "2023-12-01"
+        },
+        {
+          "title": "RoFormer: Enhanced transformer with Rotary Position Embedding",
+          "url": "https://openalex.org/W4388979610",
+          "date": "2023-11-24"
+        }
+      ]
+    }
   },
   {
     "date": "2026-12-31T21:56:50.032Z",
@@ -1834,6 +1946,17 @@
         "calls": 6,
         "via": "OpenEnds"
       }
-    ]
+    ],
+    "paper": null,
+    "project": {
+      "via": "Produck · github",
+      "disabled": false,
+      "archived": true,
+      "pushed": "2024-07-23T23:39:41Z",
+      "license": "Apache-2.0",
+      "description": "TensorFlow code and pre-trained models for BERT"
+    },
+    "citations": null,
+    "citationNote": "The DOI lookup did not verify a paper. Check the DOI with the publisher."
   }
 ]

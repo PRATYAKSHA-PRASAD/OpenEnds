@@ -1,4 +1,4 @@
-"""Use a fresh Chrome profile and synthetic local snapshot. No provider calls."""
+"""Use a fresh Chrome profile and recorded examples and a synthetic local snapshot. No provider calls."""
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 import os
@@ -24,7 +24,20 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
     page.wait_for_selector('#offline')
     assert page.is_disabled('#submit')
     page.click('#library')
-    page.click('#saved button:first-child')
+    for title,expected in [('BERT','No code changes'),('Transformers','Audit the setup'),('Missing DOI','Fork comparison incomplete')]:
+        page.click('#samples button:has-text("'+title+'")')
+        assert 'Recorded example' in page.text_content('#report .kicker')
+        assert expected in page.inner_text('.next h3')
+        assert page.locator('#checklist .item').count()==8
+        if title=='BERT':
+            assert '93.2' in page.inner_text('#checklist')
+            page.check('.step:first-of-type input')
+            page.click('#save')
+        page.click('#library')
+    page.click('#samples button:has-text("BERT")')
+    assert page.is_checked('.step:first-of-type input')
+    page.click('#library')
+    page.click('#saved button:has-text("fixture/test")')
     assert page.is_checked('.step input')
     page.set_viewport_size({'width':375,'height':812})
     page.click('.matrix summary')
@@ -35,13 +48,13 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
     page.click('#save')
     page.reload(wait_until='domcontentloaded')
     page.click('#library')
-    page.click('#saved button:first-child')
+    page.click('#saved button:has-text("fixture/test")')
     page.click('.matrix summary')
     assert page.input_value('[aria-label="Dataset for Later work"]')=='SQuAD'
     assert page.input_value('.matrix select')=='Tests'
     urls = page.evaluate("""async()=> (await Promise.all((await caches.keys()).map(async k=>
       (await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat()""")
-    assert set(urls)=={'/','/app.js','/style.css','/manifest.webmanifest','/icon-192.png','/icon-512.png'}
+    assert set(urls)=={'/','/examples.json','/app.js','/style.css','/manifest.webmanifest','/icon-192.png','/icon-512.png'}
     context.set_offline(False)
     page.wait_for_selector('#offline',state='hidden')
     context.close()

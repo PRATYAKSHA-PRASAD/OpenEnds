@@ -22,6 +22,10 @@ The app binds to IPv4 loopback. Use public identifiers and public search terms o
 
 On macOS or Linux, run `PORT=4318 node server.mts`. Supply `PRODUCK_API_KEY` through your local secret manager or select direct access in the form. Never paste keys into source files.
 
+## Explore without an API key
+
+Open **Library → Recorded examples** to inspect BERT, Transformers or a deliberately missing DOI. Each example uses a recorded response. Its date and source log refer to the original investigation. Saved progress stays in your browser. Deleting that copy restores the bundled example.
+
 ## Try the two paths
 
 1. Select **BERT**. Set six hours and choose hardware. Leave the optional topic blank to reserve the full comparison budget. For fork results, enable direct lookups if permitted. Enter a target such as **Table 2 · BERT Large ensemble + TriviaQA · SQuAD 1.1 Test F1 93.2** from the [BERT paper](https://aclanthology.org/N19-1423.pdf) before investigating to enable the file review. Expand clues in the checklist to see the source lines.
@@ -37,7 +41,7 @@ On macOS or Linux, run `PORT=4318 node server.mts`. Supply `PRODUCK_API_KEY` thr
 - `lib/repro.mts` looks for evidence in the README and asset names from up to five releases. Entering a target adds a tree lookup and up to six selected text files of at most 250 KB each. No repository code is executed. The checks cover the user-supplied target, dataset and split, dependencies, weights, run command, settings, metric and hardware. Missing items turn into time-boxed plan steps.
 - `public/` contains the responsive interface, snapshot library and export. No third-party scripts, analytics, model execution or outbound posting.
 
-**Reading the checklist.** Found means a clue matched in the inspected material. A single pin cannot establish a complete environment. A checkpoint link may be inaccessible. A supplied target is recorded as your input. OpenEnds does not read the paper to validate that score. It recognizes a limited set of datasets and metrics and uses nearby headings where possible. Inspect the source to confirm the clue applies to your exact result.
+**Reading the checklist.** Found means a clue matched in the inspected material. A single pin cannot establish a complete environment. A checkpoint link may be inaccessible. A supplied target is recorded as your input. OpenEnds does not read the paper to validate that score. It uses the first recognized benchmark in the target. Examples include SQuAD, MNLI (MultiNLI), SuperGLUE, MNIST, Fashion-MNIST, CIFAR, COCO, WMT, WikiText, AG News and LibriSpeech. Include the dataset version and specify test or validation. Matching uses headings and nearby text. Mixed benchmarks, unfamiliar names and implicit version labels can still lead to missing or misleading clues. Inspect the source to confirm the clue applies to your exact result.
 
 **Not found in inspected files** means the relevant sample lacked at least one required clue. **Couldn't check** means there was no suitable source to inspect or the target was blank. Expand the source list for unreadable files. Neither outcome establishes absence across a repository.
 
@@ -60,7 +64,7 @@ Live data and permissions can change. Check the activity log before diagnosing m
 
 ## Install and work offline
 
-Open the workspace once while connected. Use Install when offered or the browser’s app installation menu. Return to the same address and port. The service worker caches the six static shell files. Saved reports and milestones stay in local storage. New investigations require the local server and network access. Offline reports can be opened and exported. Clearing site data removes local reports. A phone cannot reach a PC using its own loopback address.
+Open the workspace once while connected. Use Install when offered or the browser’s app installation menu. Return to the same address and port. The service worker caches the six static shell files and three public examples in one JSON file. Saved reports and milestones stay in local storage. New investigations require the local server and network access. Offline reports can be opened and exported. Clearing site data removes local reports. A phone cannot reach a PC using its own loopback address.
 
 Run `python tests/pwa.py` with Chrome and Playwright to test a temporary profile, offline reload and reconnection. This test uses a synthetic snapshot and no provider calls.
 

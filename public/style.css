@@ -116,3 +116,6 @@ blockquote{margin:8px 0;padding:10px 14px;background:var(--paper);border-left:3p
   .matrix th:first-child{grid-column:1/-1;width:auto}.matrix label span{display:block}
   .matrix td{border-bottom:0}.matrix input,.matrix select{font-size:16px}
 }
+
+.samples{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.samples h3{margin:0}#samples{display:flex;gap:8px;flex-wrap:wrap}#samples button{font-size:14px}
