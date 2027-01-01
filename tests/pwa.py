@@ -31,11 +31,45 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
         assert page.locator('#checklist .item').count()==8
         if title=='BERT':
             assert '93.2' in page.inner_text('#checklist')
+            page.set_viewport_size({'width':375,'height':812})
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.click('[data-key=repo]')
+            assert 'BERT:' in page.inner_text('#drawer blockquote')
+            assert page.locator('#drawer a').first.get_attribute('href').endswith('#L1098')
+            page.keyboard.press('Escape')
+            page.click('[data-view=list]')
+            page.locator('[data-key=Settings]').press('Enter')
+            page.fill('#drawer textarea','<b>local seed clue</b>')
+            page.fill('#drawer input','https://example.org/test')
+            page.click('#drawer .add button')
+            assert page.locator('#drawer .yours a, #drawer .yours b').count()==0
+            page.keyboard.press('Escape')
+            assert 'Added by you' in page.inner_text('.thread-list')
+            page.click('[data-view=map]')
+            page.set_viewport_size({'width':1280,'height':900})
+            for field,value in [('metric','SQuAD test F1'),('reference','93.2'),('score','92'),('environment','Private machine'),('command','python evaluate.py')]:
+                page.fill('.experiment [name='+field+']',value)
+            page.click('.experiment button')
+            assert '1.2 below paper' in page.inner_text('.runEntry')
+            with page.expect_download() as download:
+                page.click('#markdown')
+            report=download.value.path().read_text(encoding='utf8')
+            assert '1.2 below paper' in report and 'Private machine' not in report and 'python evaluate.py' not in report
+            assert '93.2' in report and 'README.md#L1098' in report and 'Recorded example' in report
+            page.evaluate("window.print=()=>window.dispatchEvent(new Event('afterprint'))")
+            page.click('#pdf')
+            assert page.locator('.printReport').count()==0
             page.check('.step:first-of-type input')
             page.click('#save')
         page.click('#library')
     page.click('#samples button:has-text("BERT")')
     assert page.is_checked('.step:first-of-type input')
+    assert 'python evaluate.py' in page.inner_text('.runEntry')
+    assert 'Added by you' in page.inner_text('[data-key=Settings]')
+    page.click('[data-key=Settings]')
+    page.click('#drawer .yours .plain')
+    page.keyboard.press('Escape')
+    assert 'Partly found' in page.inner_text('[data-key=Settings]')
     page.click('#library')
     page.click('#saved button:has-text("fixture/test")')
     assert page.is_checked('.step input')

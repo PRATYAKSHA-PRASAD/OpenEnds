@@ -1,6 +1,6 @@
 [
   {
-    "date": "2026-12-31T21:56:17.460Z",
+    "date": "2027-01-01T12:40:06.287Z",
     "doi": "10.18653/v1/N19-1423",
     "repo": "google-research/bert",
     "target": "Table 2 · BERT Large ensemble + TriviaQA · SQuAD 1.1 Test F1 93.2",
@@ -219,7 +219,15 @@
           "missing": [
             "exact version pins"
           ],
-          "evidence": [],
+          "evidence": [
+            {
+              "name": "tensorflow · check version",
+              "path": "requirements.txt",
+              "via": "Direct · GitHub",
+              "link": "https://github.com/google-research/bert/blob/master/requirements.txt#L1",
+              "text": "tensorflow >= 1.11.0   # CPU Version of TensorFlow."
+            }
+          ],
           "status": "Not found in inspected files"
         },
         {
@@ -335,67 +343,67 @@
     ],
     "events": [
       {
-        "label": "Discover openalex · getWork",
-        "via": "Produck",
-        "outcome": "HTTP 200",
-        "ms": 899,
-        "calls": 0
-      },
-      {
         "label": "Discover github · repos/get",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 891,
+        "ms": 939,
         "calls": 0
       },
       {
-        "label": "Inspect /works/{id}",
+        "label": "Discover openalex · getWork",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 442,
+        "ms": 1093,
         "calls": 0
-      },
-      {
-        "label": "Provider credential declared",
-        "outcome": "Requesting Produck authentication",
-        "calls": 0,
-        "via": "OpenEnds"
       },
       {
         "label": "Inspect /repos/{owner}/{repo}",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 736,
-        "calls": 1
+        "ms": 690,
+        "calls": 0
       },
       {
         "label": "Access · repo",
         "outcome": "public",
-        "calls": 1,
+        "calls": 0,
         "via": "OpenEnds"
       },
       {
-        "label": "Read openalex · paper",
+        "label": "Inspect /works/{id}",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 576,
-        "calls": 2
+        "ms": 1139,
+        "calls": 1
       },
       {
-        "label": "paper",
-        "outcome": "Validated via Produck",
-        "calls": 2,
+        "label": "Provider credential declared",
+        "outcome": "Requesting Produck authentication",
+        "calls": 1,
         "via": "OpenEnds"
       },
       {
         "label": "Read github · repo",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 901,
+        "ms": 847,
         "calls": 2
       },
       {
         "label": "repo",
+        "outcome": "Validated via Produck",
+        "calls": 2,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read openalex · paper",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 695,
+        "calls": 2
+      },
+      {
+        "label": "paper",
         "outcome": "Validated via Produck",
         "calls": 2,
         "via": "OpenEnds"
@@ -410,53 +418,53 @@
         "label": "Discover github · repos/list-releases",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 418,
-        "calls": 2
-      },
-      {
-        "label": "Discover openalex · listWorks",
-        "via": "Produck",
-        "outcome": "HTTP 200",
-        "ms": 623,
-        "calls": 2
-      },
-      {
-        "label": "Discover github · repos/list-forks",
-        "via": "Produck",
-        "outcome": "HTTP 200",
-        "ms": 774,
+        "ms": 697,
         "calls": 2
       },
       {
         "label": "Discover github · repos/get-readme",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 776,
+        "ms": 1184,
         "calls": 2
+      },
+      {
+        "label": "Discover github · repos/list-forks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1393,
+        "calls": 2
+      },
+      {
+        "label": "Discover openalex · listWorks",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 1485,
+        "calls": 2
+      },
+      {
+        "label": "Inspect /repos/{owner}/{repo}/readme",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 541,
+        "calls": 2
+      },
+      {
+        "label": "Access · docs",
+        "outcome": "public",
+        "calls": 2,
+        "via": "OpenEnds"
       },
       {
         "label": "Inspect /repos/{owner}/{repo}/releases",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 386,
-        "calls": 2
+        "ms": 1095,
+        "calls": 3
       },
       {
         "label": "Access · releases",
         "outcome": "managed",
-        "calls": 2,
-        "via": "OpenEnds"
-      },
-      {
-        "label": "Inspect /works",
-        "via": "Produck",
-        "outcome": "HTTP 200",
-        "ms": 447,
-        "calls": 3
-      },
-      {
-        "label": "Provider credential declared",
-        "outcome": "Requesting Produck authentication",
         "calls": 3,
         "via": "OpenEnds"
       },
@@ -464,7 +472,7 @@
         "label": "Read github · releases",
         "via": "Produck",
         "outcome": "HTTP 401 · unauthenticated_access",
-        "ms": 323,
+        "ms": 553,
         "calls": 4
       },
       {
@@ -480,23 +488,36 @@
         "via": "OpenEnds"
       },
       {
-        "label": "Inspect /repos/{owner}/{repo}/readme",
+        "label": "Inspect /works",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 360,
+        "ms": 1032,
         "calls": 5
       },
       {
-        "label": "Access · docs",
-        "outcome": "public",
+        "label": "Provider credential declared",
+        "outcome": "Requesting Produck authentication",
         "calls": 5,
+        "via": "OpenEnds"
+      },
+      {
+        "label": "Read github · docs",
+        "via": "Produck",
+        "outcome": "HTTP 200",
+        "ms": 929,
+        "calls": 6
+      },
+      {
+        "label": "docs",
+        "outcome": "Validated via Produck",
+        "calls": 6,
         "via": "OpenEnds"
       },
       {
         "label": "Inspect /repos/{owner}/{repo}/forks",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 520,
+        "ms": 1261,
         "calls": 6
       },
       {
@@ -506,10 +527,17 @@
         "via": "OpenEnds"
       },
       {
+        "label": "Direct GitHub · releases",
+        "via": "api.github.com",
+        "outcome": "HTTP 200",
+        "ms": 503,
+        "calls": 7
+      },
+      {
         "label": "Read github · forks",
         "via": "Produck",
         "outcome": "HTTP 401 · unauthenticated_access",
-        "ms": 325,
+        "ms": 538,
         "calls": 7
       },
       {
@@ -525,30 +553,10 @@
         "via": "OpenEnds"
       },
       {
-        "label": "Read github · docs",
-        "via": "Produck",
-        "outcome": "HTTP 200",
-        "ms": 578,
-        "calls": 8
-      },
-      {
-        "label": "docs",
-        "outcome": "Validated via Produck",
-        "calls": 8,
-        "via": "OpenEnds"
-      },
-      {
-        "label": "Direct GitHub · releases",
-        "via": "api.github.com",
-        "outcome": "HTTP 200",
-        "ms": 602,
-        "calls": 8
-      },
-      {
         "label": "Read openalex · citing",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 1107,
+        "ms": 1727,
         "calls": 8
       },
       {
@@ -561,21 +569,21 @@
         "label": "Direct GitHub · forks",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 2286,
+        "ms": 3005,
         "calls": 8
       },
       {
         "label": "Discover github · repos/compare-commits",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 846,
+        "ms": 780,
         "calls": 8
       },
       {
         "label": "Inspect /repos/{owner}/{repo}/compare/{basehead}",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 620,
+        "ms": 1230,
         "calls": 8
       },
       {
@@ -588,7 +596,7 @@
         "label": "Read github · compare",
         "via": "Produck",
         "outcome": "HTTP 401 · unauthenticated_access",
-        "ms": 562,
+        "ms": 560,
         "calls": 9
       },
       {
@@ -607,35 +615,35 @@
         "label": "Direct GitHub · compare",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 701,
+        "ms": 578,
         "calls": 10
       },
       {
         "label": "Direct GitHub · compare",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 623,
+        "ms": 668,
         "calls": 11
       },
       {
         "label": "Direct GitHub · compare",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 637,
+        "ms": 682,
         "calls": 12
       },
       {
         "label": "Discover github · git/get-tree",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 794,
+        "ms": 739,
         "calls": 12
       },
       {
         "label": "Inspect /repos/{owner}/{repo}/git/trees/{tree_sha}",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 351,
+        "ms": 1016,
         "calls": 12
       },
       {
@@ -648,7 +656,7 @@
         "label": "Read github · tree",
         "via": "Produck",
         "outcome": "HTTP 401 · unauthenticated_access",
-        "ms": 317,
+        "ms": 547,
         "calls": 13
       },
       {
@@ -667,21 +675,21 @@
         "label": "Direct GitHub · tree",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 456,
+        "ms": 399,
         "calls": 14
       },
       {
         "label": "Discover github · git/get-blob",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 356,
+        "ms": 755,
         "calls": 14
       },
       {
         "label": "Inspect /repos/{owner}/{repo}/git/blobs/{file_sha}",
         "via": "Produck",
         "outcome": "HTTP 200",
-        "ms": 837,
+        "ms": 1015,
         "calls": 14
       },
       {
@@ -694,7 +702,7 @@
         "label": "Read github · blob",
         "via": "Produck",
         "outcome": "HTTP 401 · unauthenticated_access",
-        "ms": 404,
+        "ms": 574,
         "calls": 15
       },
       {
@@ -713,28 +721,28 @@
         "label": "Direct GitHub · blob",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 480,
+        "ms": 411,
         "calls": 16
       },
       {
         "label": "Direct GitHub · blob",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 416,
+        "ms": 358,
         "calls": 17
       },
       {
         "label": "Direct GitHub · blob",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 464,
+        "ms": 454,
         "calls": 18
       },
       {
         "label": "Direct GitHub · blob",
         "via": "api.github.com",
         "outcome": "HTTP 200",
-        "ms": 398,
+        "ms": 407,
         "calls": 19
       },
       {
