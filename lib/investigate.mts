@@ -65,7 +65,7 @@ export function reviewDiscussion(events:Row[],expected:number){
   if(events.length>=100||comments.length!==expected||events.some(e=>['assigned','closed','locked'].includes(e.event)))return 'Needs review';
   return 'No overlap detected in sample';
 }
-export async function investigate(input:ReturnType<typeof parseInput>,router:ReturnType<typeof createRouter>){
+export async function investigate(input:ReturnType<typeof parseInput>,router:ReturnType<typeof createRouter>,progress:(partial:Row)=>void=()=>{}){
   const {read,note}=router;
   const {doi,repo}=input, url='https://github.com/'+repo;
   const [article,repository]=await Promise.all([read('paper',doi),read('repo',repo)]);
@@ -83,6 +83,7 @@ export async function investigate(input:ReturnType<typeof parseInput>,router:Ret
   check('Paper identity',p?'DOI matched':'','https://doi.org/'+doi,article?.via);
   check('Public repository',r?r.full_name:'',url,repository?.via);
   check('Paper and code link','User supplied · unverified',url);
+  progress({paper:report.paper,project:report.project,repo});
   if(!r){
     report.task={title:'Confirm the repository address',detail:'The public repository could not be verified. Check its owner and name against the paper before selecting an issue.',link:url};
   }else{
@@ -104,6 +105,7 @@ export async function investigate(input:ReturnType<typeof parseInput>,router:Ret
     if(branch){
       report.forks=await compareForks(repo,r.default_branch,forks?.data??[],read);
       report.task=archivedTask(url,report.forks,!!forks);
+      progress({forks:report.forks,task:report.task});
       check('Forks sampled',forks?forks.data.length+' returned · '+report.forks.length+' shortlisted':'',url+'/forks',forks?.via);
     }else{
       const issuesOnly=issues?.data?.filter((i:Row)=>!i.pull_request && i.state==='open');
@@ -161,7 +163,9 @@ export async function investigate(input:ReturnType<typeof parseInput>,router:Ret
       'The citation lookup did not return a verified response. See the activity log.';
   }
   report.related=summarize(matches,false);
+  progress({task:report.task,checks:report.checks});
   report.repro=await assess(input,r,readme,release,read,note);
+  progress({repro:report.repro});
   const outcome=!r?'Save the verified repository URL or record which source is missing.':
     r.archived||r.disabled?report.task.done:
     report.task.title.startsWith('#')?'Recheck the discussion and linked PRs. Draft one test case for the issue.':

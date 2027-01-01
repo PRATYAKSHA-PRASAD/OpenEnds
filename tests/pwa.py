@@ -54,7 +54,7 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
     assert page.input_value('.matrix select')=='Tests'
     urls = page.evaluate("""async()=> (await Promise.all((await caches.keys()).map(async k=>
       (await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat()""")
-    assert set(urls)=={'/','/examples.json','/app.js','/style.css','/manifest.webmanifest','/icon-192.png','/icon-512.png'}
+    assert set(urls)=={'/','/examples.json','/app.js','/threads.js','/style.css','/manifest.webmanifest','/icon-192.png','/icon-512.png'}
     context.set_offline(False)
     page.wait_for_selector('#offline',state='hidden')
     context.close()

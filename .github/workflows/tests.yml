@@ -14,5 +14,6 @@ jobs:
         with:
           node-version: 24
       - run: node --check public/app.js
+      - run: node --check public/threads.js
       - run: node --check public/sw.js
       - run: node --test tests/*.test.mts

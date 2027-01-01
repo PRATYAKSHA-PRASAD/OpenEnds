@@ -4,7 +4,7 @@ import {createRouter} from './lib/router.mts';
 import {parseInput,investigate} from './lib/investigate.mts';
 const key=process.env.PRODUCK_API_KEY?.trim()||'';
 const port=Number(process.env.PORT||4317);
-const files:Record<string,string>={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript',
+const files:Record<string,string>={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript','/threads.js':'text/javascript',
   '/examples.json':'application/json','/sw.js':'text/javascript','/manifest.webmanifest':'application/manifest+json',
   '/icon-192.png':'image/png','/icon-512.png':'image/png'};
 let busy=false;
@@ -42,7 +42,7 @@ createServer(async(req,res)=>{
   };
   try{
     const router=createRouter(key,input.fallback,activity=>send({activity}),signal,!!input.target);
-    send({result:await investigate(input,router)});
+    send({result:await investigate(input,router,partial=>send({partial}))});
   }catch{send({error:'Investigation interrupted. Review the activity log and try again.'})}
   finally{busy=false;res.end()}
 }).listen(port,'127.0.0.1',()=>console.log('OpenEnds http://127.0.0.1:'+port,key?'· Produck configured':'· public access only'));

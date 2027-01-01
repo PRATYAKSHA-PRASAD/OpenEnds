@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#224eba">
+<meta name="theme-color" content="#f8f5ee">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>OpenEnds · Research workspace</title>
-<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+<link rel="stylesheet" href="/style.css"><script defer src="/threads.js"></script><script defer src="/app.js"></script>
 </head>
 <body>
-<header><nav><a href="/" class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.6"><path d="M32 14A14 14 0 1 0 32 26"/><path d="M26 15A8 8 0 1 0 26 25"/></g><circle cx="33" cy="20" r="3.2" fill="currentColor"/></svg>OpenEnds</a>
+<header><nav><a href="/" class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke-width="3.4" stroke-linecap="round"><path stroke="#24231f" d="M30 10A14 14 0 1 0 34 24"/><path stroke="#c45119" d="M4 26C14 30 22 8 37 11"/></g></svg>OpenEnds</a>
 <span id="status">Connecting…</span><button hidden id="install">Install</button><button id="library">Library <b id="count">0</b></button></nav></header>
 <main><p id="offline" hidden role="status">Offline · Open Library to review saved reports. Reconnect to investigate.</p>
 <div id="home">
@@ -18,11 +18,14 @@
 <h1>Every End comes<br>with a <em>Beginning</em></h1>
 <p>Trace a paper to its code, check what you can reproduce<br class="wide"> and find your next contribution.</p>
 <svg viewBox="0 0 440 285" class="art" aria-hidden="true">
-<defs><pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#b9c5d8"/></pattern></defs>
-<rect width="440" height="285" fill="url(#dots)"/>
-<g transform="translate(220 142) rotate(-24)" stroke="#2453b9" fill="none">
-<ellipse rx="198" ry="73"/><ellipse rx="179" ry="68" transform="rotate(14)"/><ellipse rx="156" ry="64" transform="rotate(29)"/><ellipse rx="137" ry="58" transform="rotate(45)"/><ellipse rx="119" ry="54" transform="rotate(61)"/><ellipse rx="110" ry="49" transform="rotate(78)"/><ellipse rx="100" ry="47" transform="rotate(97)"/><ellipse rx="96" ry="45" transform="rotate(116)"/>
-<circle cx="-198" r="7" fill="#2453b9"/><circle cx="198" r="8" fill="#fff"/><circle cy="73" r="5" fill="#2453b9"/><circle cx="0" r="14" fill="#f27847" stroke="none"/></g></svg>
+<g fill="none" stroke-linecap="round" stroke-width="3">
+<path stroke="#24231f" d="M262 62A92 92 0 1 0 290 180"/>
+<path stroke="#24231f" d="M30 215C110 240 150 60 262 62S350 120 410 96"/>
+<path stroke="#c45119" stroke-dasharray="10 10" d="M196 148C260 170 300 230 405 214"/>
+<path stroke="#c45119" stroke-dasharray="2 10" d="M196 148C270 118 330 170 420 158"/>
+<circle cx="30" cy="215" r="8" fill="#24231f" stroke="none"/><circle cx="196" cy="148" r="9" fill="#24231f" stroke="none"/>
+<circle cx="416" cy="96" r="8" stroke="#24231f"/><circle cx="414" cy="214" r="9" stroke="#c45119"/><circle cx="429" cy="158" r="9" stroke="#c45119"/>
+</g></svg>
 </section>
 <form id="form">
 <div class="row"><h2>New investigation</h2><button type="button" id="clear">Reset</button></div>
@@ -53,4 +56,5 @@
 <section class="samples"><h3>Recorded examples</h3>
 <p>Explore past results without a key or a live lookup. Save a copy to track your progress.</p>
 <div id="samples" aria-live="polite"></div></section></dialog>
+<dialog id="drawer" aria-labelledby="drawerTitle"><form method="dialog" class="drawer-close"><button>Close ×</button></form><div id="drawerBody"></div></dialog>
 </body></html>

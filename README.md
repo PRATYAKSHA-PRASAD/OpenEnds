@@ -22,6 +22,12 @@ The app binds to IPv4 loopback. Use public identifiers and public search terms o
 
 On macOS or Linux, run `PORT=4318 node server.mts`. Supply `PRODUCK_API_KEY` through your local secret manager or select direct access in the form. Never paste keys into source files.
 
+## Loose Threads
+
+Each report opens as a map from paper to repository to forks or contributions, with the reproducibility checks branching from it. A solid thread means a clue was found, a dashed thread is an open end and a dotted thread could not be checked. Select any node to see the matching line, its source and date. A list view shows the same information as a table.
+
+You can add your own evidence to a checklist item. It is labelled **Added by you**, stays in your browser and is included in JSON exports. It never replaces the automated result. During a live run, threads appear as each result arrives.
+
 ## Explore without an API key
 
 Open **Library → Recorded examples** to inspect BERT, Transformers or a deliberately missing DOI. Each example uses a recorded response. Its date and source log refer to the original investigation. Saved progress stays in your browser. Deleting that copy restores the bundled example.
@@ -64,7 +70,7 @@ Live data and permissions can change. Check the activity log before diagnosing m
 
 ## Install and work offline
 
-Open the workspace once while connected. Use Install when offered or the browser’s app installation menu. Return to the same address and port. The service worker caches the six static shell files and three public examples in one JSON file. Saved reports and milestones stay in local storage. New investigations require the local server and network access. Offline reports can be opened and exported. Clearing site data removes local reports. A phone cannot reach a PC using its own loopback address.
+Open the workspace once while connected. Use Install when offered or the browser’s app installation menu. Return to the same address and port. The service worker caches the seven static shell files and three public examples in one JSON file. Saved reports and milestones stay in local storage. New investigations require the local server and network access. Offline reports can be opened and exported. Clearing site data removes local reports. A phone cannot reach a PC using its own loopback address.
 
 Run `python tests/pwa.py` with Chrome and Playwright to test a temporary profile, offline reload and reconnection. This test uses a synthetic snapshot and no provider calls.
 

@@ -1,5 +1,5 @@
-const version='openends-shell-v4';
-const assets=['/','/examples.json','/style.css','/app.js','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
+const version='openends-shell-v5';
+const assets=['/','/examples.json','/style.css','/app.js','/threads.js','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting()));
 });

@@ -139,6 +139,9 @@ function show(r,saved=false){
     el('p',root,'Some routes denied access. Check each source label and the activity log for direct lookups.');
   else if(events.some(e=>/HTTP [45]|Network or format|Unrecognized|unavailable|No compatible/.test(e.outcome)))
     el('p',root,'Some requests failed. Check the activity log for retries and direct lookups.');
+  let threads;
+  startHere(root,r,()=>threads);
+  threads=renderThreads(root,r);
   const next=section('Repository next step','next');
   el('h3',next,r.task.title);el('p',next,r.task.detail);link(next,'Inspect on GitHub',r.task.link);
   if(r.fit){
@@ -218,7 +221,7 @@ function show(r,saved=false){
   if(r.idea)works('Related work',r.related,'OpenAlex search for “'+r.idea+'”. Compare the method, dataset and metric. This search cannot establish novelty.');
   comparison(papers,r);
   const plan=section('Exploration plan · '+(r.hours||4)+' h · '+(r.hardware||'CPU'));
-  for(const [target,label] of [[readiness,'Checklist'],[evidence,'Evidence'],[papers,'Research'],[plan,'Plan'],[$('trace'),'Activity']]){
+  for(const [target,label] of [[$('threads'),'Threads'],[readiness,'Checklist'],[evidence,'Evidence'],[papers,'Research'],[plan,'Plan'],[$('trace'),'Activity']]){
     if(!target)continue;
     target.id ||= label.toLowerCase();
     const button=el('button',jumps,label);
@@ -243,6 +246,8 @@ form.onsubmit=async e=>{
   controller=new AbortController();events=[];current=null;
   screen(true);busy(true);$('trace').open=true;$('events').replaceChildren();$('total').textContent='';
   $('report').replaceChildren();el('h2',$('report'),'Checking sources…');el('p',$('report'),'Matching the DOI and public repository…').id='progress';
+  el('article',$('report'),null,'threads').id='live';
+  const live={doi:body.doi,repo:body.repo};
   try{
     const res=await fetch('/api/investigate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
     if(!res.ok)throw Error(await res.text());
@@ -252,6 +257,10 @@ form.onsubmit=async e=>{
       for(const line of lines){
         const msg=JSON.parse(line);
         if(msg.activity)log(msg.activity);
+        if(msg.partial){
+          Object.assign(live,msg.partial);
+          $('live').replaceChildren();el('h2',$('live'),'Threads so far');drawMap($('live'),live);
+        }
         if(msg.error)throw Error(msg.error);
         if(msg.result)show(msg.result);
       }
