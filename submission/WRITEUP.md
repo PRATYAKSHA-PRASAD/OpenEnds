@@ -14,3 +14,5 @@ For Transformers, 100 feed records included 16 open issues. OpenEnds also screen
 Produck denied some managed GitHub reads. The first two investigations used opt-in direct GitHub access for those gaps. In the third, direct access was off. A deliberately missing DOI returned 404, and an inaccessible fork list left the comparison incomplete. The [activity records](evidence.json) preserve these outcomes and their sources.
 
 The Produck Codex plugin was linked after initial implementation. The plugin reported that Codex was skipping its untrusted hooks. Running `produck check` without a workflow variant and phase returned usage instructions. These application records establish neither a verified development trace nor measured replay gains.
+
+The report is shown as a map of evidence threads, where each open end links to its source clues and a place to start. This Loose Threads interface was built with Claude.
